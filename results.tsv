@@ -16,3 +16,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-11-30	3.399644	0.486	4.278	5.435	1.66	3.20	5.76	fail	max: 6 optimal-parse passes (was 4), cached matches make extra passes cheap
 2026-11-30	3.386195	0.486	4.278	5.395	1.72	3.20	4.64	discard	max: block split prices chunks with the exact dynamic header (run-length coded lengths), only at max where time allows; normal/fast keep the 4-bit estimate
 2026-11-30	3.506290	0.486	4.278	5.755	1.66	3.22	5.10	keep	max: chain 128 (was 48) for lazy start and optimal parse search (cap raised from 64 to 128)
+2026-11-30					2.47			fail	fast: one optimal-parse pass with chain 6 and nice 24 (search stops at a 24-byte match), lazy start chain 6

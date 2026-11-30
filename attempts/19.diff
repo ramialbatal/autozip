@@ -1,0 +1,40 @@
+diff --git a/codec.py b/codec.py
+index 0a0f586..d30cfa4 100644
+--- a/codec.py
++++ b/codec.py
+@@ -18,7 +18,7 @@ import tempfile
+ # previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
+ # the search, and at most `chain` earlier positions are tried.
+ LEVELS = {
+-    'fast': (32, 258, 258, 4096, 0),
++    'fast': (32, 258, 24, 6, 1),
+     'normal': (32, 258, 258, 16, 2),
+     'max': (32, 258, 258, 128, 4),
+ }
+@@ -341,7 +341,7 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+ 
+ /* Optimal parse: price every literal and match with the code lengths of the previous parse, find the cheapest
+    path through the data (nearest distance for each length), and repeat with the new parse's lengths. */
+-static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
++static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passes) {
+     size_t n = e->n;
+     uint32_t *best = malloc(sizeof(uint32_t) * (n + 1));
+     uint16_t *pl = malloc(2 * (n + 1)), *pd = malloc(2 * (n + 1));
+@@ -387,7 +387,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+                 int len = 0;
+                 while (len < most && a[len] == b[len]) len++;
+                 for (; top < len; top++) md[top + 1] = (uint16_t)(i - c);
+-                if (len == most) break;
++                if (len == most || len >= nice) break;
+             }
+             for (int l = MINLEN; l <= top; l++) {
+                 uint32_t c = base + lc[l] + dc[dcode(md[l])];
+@@ -446,7 +446,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+         }
+     }
+     if (have) emit(&e, in[n - 1], 0);
+-    if (passes) e.nt = optimal(&e, all, e.nt, chain < 128 ? chain : 128, passes);
++    if (passes) e.nt = optimal(&e, all, e.nt, chain < 128 ? chain : 128, nice, passes);
+     write_all(&e, all, e.nt);
+     align(&e.w);
+     free(e.head); free(e.prev); free(all);
