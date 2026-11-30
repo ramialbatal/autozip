@@ -1,3 +1,4 @@
 /note.txt
 __pycache__/
 .venv/
+/build/

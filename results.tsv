@@ -1,2 +1,2 @@
 date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
-2026-11-30	0.023720	0.024	0.024	0.024	1.66	1.69	1.62	keep	v0: zip's own algorithm in C (hash chains, lazy matching, the smallest of stored, fixed or dynamic blocks) at every level
+2026-11-30	0.023720	0.024	0.024	0.024	1.37	1.19	1.18	keep	v0: zip's own algorithm in C (hash chains, lazy matching, the smallest of stored, fixed or dynamic blocks) at every level

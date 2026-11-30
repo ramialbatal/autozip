@@ -4,7 +4,7 @@ compress(data, level) returns a raw DEFLATE stream (RFC 1951) at one of three le
 'fast', 'normal' or 'max'. Each level has its own time budget for all of data/dev (see RESEARCH.md).
 Standard inflate must turn the stream back into exactly `data`, so the output stays a normal zip stream.
 
-v0: the classic algorithm that zip itself uses, written in C and compiled from C_SOURCE on first use.
+v0: the classic algorithm that zip itself uses, written in C. build() compiles C_SOURCE once, before timing.
 1. Find earlier copies of the bytes ahead through hash chains of 3-byte prefixes.
 2. Lazy matching: before taking a match, check whether the next byte starts a longer one.
 3. Every 16,383 tokens, write a block: stored, fixed or dynamic Huffman codes, whichever is smallest.
@@ -282,19 +282,28 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
     return e.w.pos <= cap ? e.w.pos : 0;
 }
 """
+BUILD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build')
 _lib = None
 
 
+def build(folder):
+    """Compile C_SOURCE into folder. The judge calls this once, off the clock, and puts the result in BUILD."""
+    source, shared = os.path.join(folder, 'codec.c'), os.path.join(folder, 'codec.so')
+    with open(source, 'w') as f:
+        f.write(C_SOURCE)
+    subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-o', shared, source], check=True)
+
+
 def library():
-    """Compile C_SOURCE once per process, in a temporary folder that goes once the library is loaded."""
+    """The compiled C, loaded once per process. Used outside the judge, it builds into a temporary folder first."""
     global _lib
     if _lib is None:
-        with tempfile.TemporaryDirectory() as folder:
-            source, shared = os.path.join(folder, 'codec.c'), os.path.join(folder, 'codec.so')
-            with open(source, 'w') as f:
-                f.write(C_SOURCE)
-            subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-o', shared, source], check=True)
-            _lib = ctypes.CDLL(shared)
+        if os.path.exists(os.path.join(BUILD, 'codec.so')):
+            _lib = ctypes.CDLL(os.path.join(BUILD, 'codec.so'))
+        else:
+            with tempfile.TemporaryDirectory() as folder:
+                build(folder)
+                _lib = ctypes.CDLL(os.path.join(folder, 'codec.so'))
         _lib.encode.restype = ctypes.c_size_t
         _lib.encode.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t] + [ctypes.c_int] * 4
     return _lib

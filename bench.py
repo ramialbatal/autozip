@@ -21,7 +21,9 @@ A level over its budget fails the run. With the same score, a logged run is also
 tidier: codec.py at least 1% shorter than the committed one, or at least 10% less time in total,
 and no worse on the other (time varies by up to about 6% between runs, so that much is not worse).
 
-Time: in the sandbox each input runs in its own container, RUNS times, and its fastest run counts.
+Time: codec.py may define build(folder), which runs once before any timing, in a container with no data and
+no network: compiling there is off the clock, as for any installed program, and the timed runs read what it made.
+Then in the sandbox each input runs in its own container, RUNS times, and its fastest run counts.
 A run that would be kept is timed again and must fit its budgets both times, counting the slower time:
 of many runs near a budget, the one kept would otherwise tend to be the one the clock favoured.
 A container has one CPU, so its wall-clock time is an upper bound on its CPU time. Containers run on
@@ -33,7 +35,7 @@ Safety: everything the judge needs is read before the codec runs. The codec runs
 in fresh, isolated processes (or containers) that only hand back raw bytes, and
 every check on those bytes happens here.
 """
-import argparse, ast, datetime, functools, hashlib, os, random, subprocess, sys, tempfile, threading, time, uuid, zlib
+import argparse, ast, contextlib, datetime, functools, hashlib, io, os, random, subprocess, sys, tarfile, tempfile, threading, time, uuid, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -64,9 +66,24 @@ if type(stream) is not bytes:
     sys.exit(f'compress() returned {type(stream).__name__}, not bytes')
 out.write(stream)
 """
+# The builder: if codec.py has build(folder), call it once, before any timed run and with no data, so that
+# compiling is off the clock, as for any installed program. It builds in its own /tmp and hands back a tar of
+# the folder, which the judge unpacks into build/ next to codec.py. The timed runs can read build/, not change it.
+BUILDER = """
+import sys, tarfile, tempfile
+out, sys.stdout = sys.stdout.buffer, sys.stderr
+sys.path.insert(0, '.')
+import codec
+with tempfile.TemporaryDirectory() as folder:
+    if hasattr(codec, 'build'):
+        codec.build(folder)
+    with tarfile.open(fileobj=out, mode='w|') as tar:
+        tar.add(folder, arcname='.')
+"""
+BUILD_SECONDS, BUILD_BYTES = 300, 16 * 2**20  # limits on the build step and on the tar it hands back
 WORKER_ENV = {'OMP_NUM_THREADS': '1', 'OPENBLAS_NUM_THREADS': '1', 'MKL_NUM_THREADS': '1'}  # one thread per worker
-# A throwaway container per run: no network, read-only, one CPU, nothing but the codec mounted.
-# RESEARCH.md lists these limits for the agent. /tmp allows exec so a codec can load the C it compiles there;
+# A throwaway container per run: no network, read-only, one CPU, nothing but the codec and its build mounted.
+# RESEARCH.md lists these limits for the agent. /tmp allows exec so a codec can load native code from there;
 # that grants nothing new, since Python code can already run native code through ctypes.
 SANDBOX = ['docker', 'run', '--rm', '-i', '--init', '--pull', 'never', '--network', 'none', '--log-driver', 'none', '--read-only',
            '--tmpfs', '/tmp:exec,size=512m', '--cpus', '1', '--memory', '2g', '--memory-swap', '2g', '--pids-limit', '64',
@@ -125,13 +142,13 @@ def restores(stream, data):
         return False
 
 
-def worker_command(folder, sandbox, limit, level, image='autozip'):
-    """The command that runs WORKER on the codec.py in folder at one level: a local process, or a container."""
+def worker_command(folder, sandbox, limit, level, image='autozip', script=WORKER):
+    """The command that runs script (WORKER by default) on the codec.py in folder at one level:
+    a local process, or a container."""
     if not sandbox:
-        return [sys.executable, '-I', '-c', WORKER, level]
-    return SANDBOX + [f'-e{k}={v}' for k, v in WORKER_ENV.items()] + [
-        '-v', f'{folder}:/codec:ro,z', '-w', '/codec', image] + (
-        ['timeout', '-s', 'KILL', str(limit)] if limit is not None else []) + ['python3', '-I', '-c', WORKER, level]
+        return [sys.executable, '-I', '-c', script, level]
+    return SANDBOX + [f'-e{k}={v}' for k, v in WORKER_ENV.items()] + ['-v', f'{folder}:/codec:ro,z', '-w', '/codec', image] + (
+        ['timeout', '-s', 'KILL', str(limit)] if limit is not None else []) + ['python3', '-I', '-c', script, level]
 
 
 def feed(pipe, data):
@@ -143,11 +160,11 @@ def feed(pipe, data):
         pass
 
 
-def run_codec(command, folder, data, sandbox, limit):
+def run_codec(command, folder, data, sandbox, limit, cap=None):
     """Runs command on data, for at most limit seconds (None: no limit).
-    Returns the stream (or None if it failed) and the wall-clock seconds. Output longer than any stream
-    could need fails at once, so a runaway codec cannot fill the judge's memory."""
-    cap, late = 2 * len(data) + 2**20, []
+    Returns the stream (or None if it failed) and the wall-clock seconds. Output over cap bytes (by default,
+    more than any stream could need) fails at once, so a runaway codec cannot fill the judge's memory."""
+    cap, late = cap or 2 * len(data) + 2**20, []
     name = f'autozip-{uuid.uuid4().hex}'  # in the sandbox, so a run can be stopped: killing docker run leaves it running
     if sandbox:
         command = command[:2] + ['--name', name] + command[2:]
@@ -171,7 +188,7 @@ def run_codec(command, folder, data, sandbox, limit):
     if late:
         print(f'codec.py ran over {limit:.0f} seconds on one input', file=sys.stderr)
     elif len(stream) > cap:
-        print('codec.py wrote far more output than a stream could need', file=sys.stderr)
+        print(f'codec.py wrote more than {cap} bytes of output', file=sys.stderr)
     elif p.returncode in (137, -9):  # killed without a traceback, by the sandbox's time or memory limit
         print('codec.py was killed for using too much time or memory', file=sys.stderr)
     return (None if p.returncode or late or len(stream) > cap else stream), seconds
@@ -187,25 +204,47 @@ def docker_cpus(image='autozip'):
         sys.exit(f'--sandbox needs Docker and the {image} image: run docker build -t autozip .')
 
 
-def compress_all(code, inputs, sandbox, limit, level, image='autozip'):
-    """Runs code on every input at one level, in parallel. Returns the streams and the seconds each one took.
+@contextlib.contextmanager
+def prepared(code, sandbox, image='autozip'):
+    """A folder with codec.py and whatever its build() made, for the timed runs. Yields (folder, error or None).
+    The build runs once, untimed, with no data and no network, and its files are unpacked here as plain files."""
+    if sandbox:
+        docker_cpus(image)  # exits if Docker or the image is missing, rather than blame the codec
+    with tempfile.TemporaryDirectory() as folder:
+        Path(folder, 'codec.py').write_bytes(code)
+        os.chmod(folder, 0o755)  # readable by the container's user, writable by no one else
+        os.chmod(Path(folder, 'codec.py'), 0o644)
+        command = worker_command(folder, sandbox, BUILD_SECONDS, 'build', image, BUILDER)
+        built, _ = run_codec(command, folder, b'', sandbox, BUILD_SECONDS, cap=BUILD_BYTES)
+        error = 'build() failed or made more than 16 MB (see the message above)' if built is None else None
+        try:
+            with tarfile.open(fileobj=io.BytesIO(built or b''), mode='r:') as tar:
+                tar.extractall(Path(folder, 'build'), [m for m in tar if m.isfile() or m.isdir()], filter='data')
+        except tarfile.TarError:
+            error = error or 'build() handed back something that is not a tar'
+        Path(folder, 'build').mkdir(exist_ok=True)
+        for path in [Path(folder, 'build'), *Path(folder, 'build').rglob('*')]:
+            os.chmod(path, 0o755 if path.is_dir() else 0o644)
+        yield folder, error
+
+
+def compress_all(folder, inputs, sandbox, limit, level, image='autozip'):
+    """Runs the prepared codec in folder on every input at one level, in parallel.
+    Returns the streams and the seconds each one took.
     It uses half the CPUs at once, so the machine's own work fits beside and does not slow the clock."""
     workers = max(1, (docker_cpus(image) if sandbox else os.cpu_count()) // 2)
-    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(workers) as pool:
-        Path(folder, 'codec.py').write_bytes(code)
-        os.chmod(folder, 0o755)  # readable by the container's user
-        os.chmod(Path(folder, 'codec.py'), 0o644)
-        command = worker_command(folder, sandbox, limit, level, image)
+    command = worker_command(folder, sandbox, limit, level, image)
+    with ThreadPoolExecutor(workers) as pool:
         runs = list(pool.map(lambda data: run_codec(command, folder, data, sandbox, limit), inputs))
     return [stream for stream, _ in runs], [t for _, t in runs]
 
 
-def timed_runs(code, inputs, sandbox, limit, level, image='autozip'):
+def timed_runs(folder, inputs, sandbox, limit, level, image='autozip'):
     """RUNS runs of every input at one level. Returns the streams of each run, and the seconds for all inputs.
 
     Each input's fastest run counts, which steadies the clock. In the sandbox its containers are new each time,
     so one run cannot leave anything behind that makes another faster."""
-    runs = [compress_all(code, inputs, sandbox, limit, level, image) for _ in range(RUNS)]
+    runs = [compress_all(folder, inputs, sandbox, limit, level, image) for _ in range(RUNS)]
     return [streams for streams, _ in runs], sum(map(min, zip(*(times for _, times in runs))))
 
 
@@ -266,78 +305,84 @@ def main():
         sys.exit(f'zip -9 gives {sum(zips)} bytes for data/dev, not {ZIP9_BYTES}: this zlib ({zlib.ZLIB_RUNTIME_VERSION}) '
                  'differs from the one the score was set with, so its scores would not compare')
     errors = code_errors(code)
+    with contextlib.ExitStack() as folders:  # the prepared codecs, removed when the run ends
+        unit_folder, broken = folders.enter_context(prepared(REFERENCE, args.sandbox))
+        if broken:
+            sys.exit(f'zip -9 could not be prepared ({broken}): is Docker working?')
+        codec_folder, build_error = (None, None) if errors else folders.enter_context(prepared(code, args.sandbox))
+        errors += [build_error] if build_error else []
 
-    def timing(level):
-        """The codec's runs on every input at one level, and its time for the files in zip -9's times, measured just before."""
-        reference, unit = timed_runs(REFERENCE, datas, args.sandbox, None, level)
-        if any(None in r for r in reference):
-            sys.exit('zip -9 failed, so nothing can be timed: is Docker working?')
-        limit = BUDGETS[level] * unit if timed else None  # per input, besides the total checked below
-        runs, seconds = timed_runs(code, datas, args.sandbox, limit, level)
-        edges = timed_runs(code, EDGE_CASES, args.sandbox, limit, level)[0]  # on their own, so the files are timed alone
-        return [r + e for r, e in zip(runs, edges)], seconds / unit
+        def timing(level):
+            """The codec's runs on every input at one level, and its time for the files in zip -9's times, measured just before."""
+            reference, unit = timed_runs(unit_folder, datas, args.sandbox, None, level)
+            if any(None in r for r in reference):
+                sys.exit('zip -9 failed, so nothing can be timed: is Docker working?')
+            limit = BUDGETS[level] * unit if timed else None  # per input, besides the total checked below
+            runs, seconds = timed_runs(codec_folder, datas, args.sandbox, limit, level)
+            edges = timed_runs(codec_folder, EDGE_CASES, args.sandbox, limit, level)[0]  # on their own, so the files are timed alone
+            return [r + e for r, e in zip(runs, edges)], seconds / unit
 
-    # Per level: the first run's streams, whether each restores its input, and the time in zip -9's times.
-    streams, ok, ratio = {}, {}, {}
-    for level in LEVELS:
-        if errors:  # no point running code that already failed a check: the source's, or an earlier level's
-            streams[level], ok[level], ratio[level] = [None] * len(inputs), [False] * len(inputs), None
-            continue
-        runs, ratio[level] = timing(level)
-        streams[level] = runs[0]
-        ok[level] = [restores(s, d) for s, d in zip(runs[0], inputs)]
-        errors += [f'{level}: {msg}' for bad, msg in [
-            (not all(ok[level]), 'a stream did not restore its input (see FAILED below, or an edge case)'),
-            (any(None in r for r in runs[1:]), 'a later run failed on an input (see the message above)'),
-            (any(r != runs[0] for r in runs[1:] if None not in r), 'the same input gave different streams'),
-            (timed and ratio[level] > BUDGETS[level],
-             f'compressing data/{"test" if args.test else "dev"} took {ratio[level]:.3f}x zip -9\'s time, over its budget of {BUDGETS[level]}x'),
-        ] if bad]
-
-    print(f"{'file':26}{'size':>10}{'zip -9':>10}" + ''.join(f'{level:>9}' for level in LEVELS))
-    for i, (name, d, z) in enumerate(zip(files, datas, zips)):
-        cells = [f'{"-":>9}' if ratio[lv] is None else f'{saving(len(streams[lv][i]), z):8.2f}%' if ok[lv][i] else '   FAILED'
-                 for lv in LEVELS]
-        print(f'{name:26}{len(d):10}{z:10}' + ''.join(cells))
-    totals = ['', '', '', '']  # the score and each level's mean: only for runs where every file restored
-    if all(all(ok[level][:n]) for level in LEVELS):
-        means = [sum(saving(len(s), z) for s, z in zip(streams[level], zips)) / n for level in LEVELS]
-        score = float(f'{sum(means) / len(means):.6f}')  # as logged, so ties compare equal
-        totals = [f'{score:.6f}'] + [f'{m:.3f}' for m in means]
-        print(f"{'mean':46}" + ''.join(f'{m:8.2f}%' for m in means))
-    print(f"{'time (x zip -9)':46}" + ''.join(f'{"-":>9}' if ratio[lv] is None else f'{ratio[lv]:8.2f}x' for lv in LEVELS) + '   (budgets: ' +
-          ', '.join(f'{BUDGETS[lv]}x' for lv in LEVELS) + ('' if timed else ', not checked in this run') + ')')
-    if totals[0]:
-        print(f'score {totals[0]}: the mean saving over all files and levels')
-    for msg in errors:
-        print('INVALID:', msg)
-
-    if args.log is None:
-        sys.exit(bool(errors))
-    best = best_kept(log_text)
-    status = 'fail' if errors else 'keep' if beats(score, sum(ratio.values()), len(code), best, old_size) else 'discard'
-    if status == 'keep':
-        # The winner's curse: of many runs near a budget, the one kept tends to be the one the clock favoured.
-        # So a keep is timed once more, must fit both times, and counts its slower time.
+        # Per level: the first run's streams, whether each restores its input, and the time in zip -9's times.
+        streams, ok, ratio = {}, {}, {}
         for level in LEVELS:
-            runs, again = timing(level)
-            ratio[level] = max(ratio[level], again)
+            if errors:  # no point running code that already failed a check: the source's, or an earlier level's
+                streams[level], ok[level], ratio[level] = [None] * len(inputs), [False] * len(inputs), None
+                continue
+            runs, ratio[level] = timing(level)
+            streams[level] = runs[0]
+            ok[level] = [restores(s, d) for s, d in zip(runs[0], inputs)]
             errors += [f'{level}: {msg}' for bad, msg in [
-                (any(r != streams[level] for r in runs), 'the confirmation run gave different streams'),
-                (ratio[level] > BUDGETS[level], f'the confirmation run took {again:.3f}x zip -9\'s time, over its budget of {BUDGETS[level]}x'),
+                (not all(ok[level]), 'a stream did not restore its input (see FAILED below, or an edge case)'),
+                (any(None in r for r in runs[1:]), 'a later run failed on an input (see the message above)'),
+                (any(r != runs[0] for r in runs[1:] if None not in r), 'the same input gave different streams'),
+                (timed and ratio[level] > BUDGETS[level],
+                 f'compressing data/{"test" if args.test else "dev"} took {ratio[level]:.3f}x zip -9\'s time, over its budget of {BUDGETS[level]}x'),
             ] if bad]
-        print(f"{'confirmed (x zip -9)':46}" + ''.join(f'{ratio[lv]:8.2f}x' for lv in LEVELS) + '   (the slower of two timings)')
+
+        print(f"{'file':26}{'size':>10}{'zip -9':>10}" + ''.join(f'{level:>9}' for level in LEVELS))
+        for i, (name, d, z) in enumerate(zip(files, datas, zips)):
+            cells = [f'{"-":>9}' if ratio[lv] is None else f'{saving(len(streams[lv][i]), z):8.2f}%' if ok[lv][i] else '   FAILED'
+                     for lv in LEVELS]
+            print(f'{name:26}{len(d):10}{z:10}' + ''.join(cells))
+        totals = ['', '', '', '']  # the score and each level's mean: only for runs where every file restored
+        if all(all(ok[level][:n]) for level in LEVELS):
+            means = [sum(saving(len(s), z) for s, z in zip(streams[level], zips)) / n for level in LEVELS]
+            score = float(f'{sum(means) / len(means):.6f}')  # as logged, so ties compare equal
+            totals = [f'{score:.6f}'] + [f'{m:.3f}' for m in means]
+            print(f"{'mean':46}" + ''.join(f'{m:8.2f}%' for m in means))
+        print(f"{'time (x zip -9)':46}" + ''.join(f'{"-":>9}' if ratio[lv] is None else f'{ratio[lv]:8.2f}x' for lv in LEVELS) + '   (budgets: ' +
+              ', '.join(f'{BUDGETS[lv]}x' for lv in LEVELS) + ('' if timed else ', not checked in this run') + ')')
+        if totals[0]:
+            print(f'score {totals[0]}: the mean saving over all files and levels')
         for msg in errors:
             print('INVALID:', msg)
+
+        if args.log is None:
+            sys.exit(bool(errors))
+        best = best_kept(log_text)
         status = 'fail' if errors else 'keep' if beats(score, sum(ratio.values()), len(code), best, old_size) else 'discard'
-    note = ' '.join(args.log.encode(errors='replace').decode().split())  # one line of valid text, no tabs
-    times = ['' if ratio[lv] is None else f'{ratio[lv]:.2f}' for lv in LEVELS]  # blank: not run
-    row = '\t'.join(map(str, [datetime.date.today(), *totals, *times, status, note]))
-    tmp = LOG.with_suffix('.tmp')  # write a new file, then swap it in, so a failed write loses nothing
-    tmp.write_text(log_text + ('' if log_text.endswith('\n') else '\n') + row + '\n')
-    tmp.replace(LOG)  # the whole file is rewritten, which also undoes any tampering during the run
-    print(status, f'(best kept so far: score {best[0]:.6f})' if best else '')
-    sys.exit(status != 'keep')
+        if status == 'keep':
+            # The winner's curse: of many runs near a budget, the one kept tends to be the one the clock favoured.
+            # So a keep is timed once more, must fit both times, and counts its slower time.
+            for level in LEVELS:
+                runs, again = timing(level)
+                ratio[level] = max(ratio[level], again)
+                errors += [f'{level}: {msg}' for bad, msg in [
+                    (any(r != streams[level] for r in runs), 'the confirmation run gave different streams'),
+                    (ratio[level] > BUDGETS[level], f'the confirmation run took {again:.3f}x zip -9\'s time, over its budget of {BUDGETS[level]}x'),
+                ] if bad]
+            print(f"{'confirmed (x zip -9)':46}" + ''.join(f'{ratio[lv]:8.2f}x' for lv in LEVELS) + '   (the slower of two timings)')
+            for msg in errors:
+                print('INVALID:', msg)
+            status = 'fail' if errors else 'keep' if beats(score, sum(ratio.values()), len(code), best, old_size) else 'discard'
+        note = ' '.join(args.log.encode(errors='replace').decode().split())  # one line of valid text, no tabs
+        times = ['' if ratio[lv] is None else f'{ratio[lv]:.2f}' for lv in LEVELS]  # blank: not run
+        row = '\t'.join(map(str, [datetime.date.today(), *totals, *times, status, note]))
+        tmp = LOG.with_suffix('.tmp')  # write a new file, then swap it in, so a failed write loses nothing
+        tmp.write_text(log_text + ('' if log_text.endswith('\n') else '\n') + row + '\n')
+        tmp.replace(LOG)  # the whole file is rewritten, which also undoes any tampering during the run
+        print(status, f'(best kept so far: score {best[0]:.6f})' if best else '')
+        sys.exit(status != 'keep')
 
 
 if __name__ == '__main__':

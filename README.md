@@ -63,7 +63,7 @@ Experiments run on the `research` branch and reach `main` at milestones, so `res
 
 | Milestone | Score | fast | normal | max | Hidden files: score | Hidden files: time (fast, normal, max) |
 |---|---|---|---|---|---|---|
-| v0: zip's own algorithm in C | 0.02% | 0.02% | 0.02% | 0.02% | 0.02% | 1.48x, 1.56x, 1.60x |
+| v0: zip's own algorithm in C | 0.02% | 0.02% | 0.02% | 0.02% | 0.02% | 1.14x, 1.36x, 1.13x |
 
 A release is the best kept version that passes the judge twice in a row, run again from scratch,
 and that also fits every time budget on the hidden files.
@@ -94,6 +94,7 @@ as much as one on a large file.
 
 **The clock** runs `zip -9` on the same files just before each level, and measures the encoder in multiples of its time.
 Both run the same way: each file in its own sandbox, three times, the fastest run counting, on half the CPUs at once.
+The encoder's C code is compiled once beforehand, off the clock, as for any installed program, in a sandbox with no data and no network.
 A busy computer slows both alike, so the ratio stays steady to within about 6%, and it means the same on any machine.
 A run that would be kept is timed a second time, must fit its budgets both times, and counts the slower time.
 Otherwise, of many tries close to a budget, the one kept would tend to be the one the clock happened to favour.
