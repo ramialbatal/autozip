@@ -11,3 +11,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-11-30	3.305032	0.278	4.217	5.421	1.67	3.20	4.64	keep	max: chain 48 (was 16) for the lazy start and the optimal parse's match search
 2026-11-30	3.273160	0.278	4.160	5.381	1.61	3.06	4.40	discard	optimal parse: price each 64KB segment of input with the code lengths of the previous parse's tokens in that segment (not the whole file)
 2026-11-30					1.61	3.33		fail	block split: price chunks with the exact dynamic header (run-length coded code lengths) instead of 4 bits per used symbol
+2026-11-30	3.398726	0.485	4.277	5.434	1.65	3.09	4.49	keep	write_block: turn short matches (3 to 6 bytes) into literals when the block's own code makes them cheaper, then rebuild the code (2 rounds, all levels)

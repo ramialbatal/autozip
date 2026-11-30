@@ -134,14 +134,41 @@ static void write_tokens(Enc *e, const uint8_t *ll, const uint8_t *dl) {
 static void write_block(Enc *e, int final) {
     uint32_t lf[288] = {0}, df[30] = {0}, cf[19] = {0};
     uint8_t ll[288] = {0}, dl[30], fl[288], fd[30], cl[19], all[318], rs[318], rx[318];
-    for (int i = 0; i < e->nt; i++) {
-        Token t = e->tok[i];
-        if (!t.dist) lf[t.len]++;
-        else { lf[257 + e->lcode[t.len]]++; df[dcode(t.dist)]++; }
+    size_t room = e->done - e->start + 1;   /* private copies, so turning matches into literals can grow them */
+    Token *mine = malloc(sizeof(Token) * room), *old = malloc(sizeof(Token) * room);
+    if (mine && old) { memcpy(mine, e->tok, sizeof(Token) * e->nt); e->tok = mine; } else { free(mine); free(old); mine = old = 0; }
+    for (int round = 0; round < 3; round++) {
+        memset(lf, 0, sizeof lf);
+        memset(df, 0, sizeof df);
+        for (int i = 0; i < e->nt; i++) {
+            Token t = e->tok[i];
+            if (!t.dist) lf[t.len]++;
+            else { lf[257 + e->lcode[t.len]]++; df[dcode(t.dist)]++; }
+        }
+        lf[256] = 1;
+        lengths(lf, 286, 15, ll);
+        lengths(df, 30, 15, dl);
+        if (round == 2 || !mine) break;
+        /* a short match can cost more than its bytes as literals under this block's own code */
+        int changed = 0, m = 0;
+        size_t at = e->start;
+        memcpy(old, mine, sizeof(Token) * e->nt);
+        for (int i = 0, n = e->nt; i < n; i++) {
+            Token t = old[i];
+            int c = t.dist ? e->lcode[t.len] : 0, d = t.dist ? dcode(t.dist) : 0, lits = 0, ok = t.dist && t.len <= 6;
+            for (int k = 0; ok && k < t.len; k++) {
+                lits += ll[e->in[at + k]];
+                ok = ll[e->in[at + k]] > 0;
+            }
+            if (ok && ll[257 + c] && dl[d] && lits < ll[257 + c] + LEXT[c] + dl[d] + DEXT[d]) {
+                for (int k = 0; k < t.len; k++) mine[m++] = (Token){e->in[at + k], 0};
+                changed = 1;
+            } else mine[m++] = t;
+            at += t.dist ? t.len : 1;
+        }
+        e->nt = m;
+        if (!changed) break;
     }
-    lf[256] = 1;
-    lengths(lf, 286, 15, ll);
-    lengths(df, 30, 15, dl);
     int hlit = 286, hdist = 30, hclen = 19, na, nr = 0;
     while (hlit > 257 && !ll[hlit - 1]) hlit--;
     while (hdist > 1 && !dl[hdist - 1]) hdist--;
@@ -208,6 +235,7 @@ static void write_block(Enc *e, int final) {
         }
         write_tokens(e, ll, dl);
     }
+    free(mine); free(old);
     e->start = e->done;
     e->nt = 0;
 }
