@@ -19,8 +19,8 @@ import tempfile
 # the search, and at most `chain` earlier positions are tried.
 LEVELS = {
     'fast': (32, 258, 258, 4096, 0),
-    'normal': (32, 258, 258, 16, 1),
-    'max': (32, 258, 258, 16, 3),
+    'normal': (32, 258, 258, 16, 2),
+    'max': (32, 258, 258, 16, 4),
 }
 
 C_SOURCE = r"""
@@ -305,7 +305,10 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
     uint32_t *best = malloc(sizeof(uint32_t) * (n + 1));
     uint16_t *pl = malloc(2 * (n + 1)), *pd = malloc(2 * (n + 1));
     Token *res = malloc(sizeof(Token) * (n + 1));
-    if (!best || !pl || !pd || !res) { free(best); free(pl); free(pd); free(res); return total; }
+    /* Matches found in the first pass: each position's (length, distance) steps, read by later passes. */
+    size_t *off = malloc(sizeof(size_t) * (n + 2)), used = 0, room = 1 << 20;
+    Token *hit = malloc(sizeof(Token) * room);
+    if (!best || !pl || !pd || !res || !off || !hit) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
     for (int pass = 0; pass < passes; pass++) {
         uint32_t lf[288] = {0}, df[30] = {0}, lit[256], lc[MAXLEN + 1], dc[30];
         uint8_t ll[288], dl[30];
@@ -323,7 +326,17 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
         for (size_t i = 0; i < n; i++) {
             uint32_t base = best[i];
             if (base + lit[e->in[i]] < best[i + 1]) { best[i + 1] = base + lit[e->in[i]]; pl[i + 1] = 1; pd[i + 1] = 0; }
-            if (i + MINLEN > n) continue;
+            if (pass) {
+                int l = MINLEN;
+                for (size_t k = off[i]; k < off[i + 1]; k++)
+                    for (; l <= hit[k].len; l++) {
+                        uint32_t c = base + lc[l] + dc[dcode(hit[k].dist)];
+                        if (c < best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = hit[k].dist; }
+                    }
+                continue;
+            }
+            off[i] = used;
+            if (i + MINLEN > n) { off[i + 1] = used; continue; }
             const uint8_t *a = e->in + i;
             int most = n - i < MAXLEN ? (int)(n - i) : MAXLEN, top = MINLEN - 1, left = chain;
             uint16_t md[MAXLEN + 2];
@@ -338,7 +351,16 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
             for (int l = MINLEN; l <= top; l++) {
                 uint32_t c = base + lc[l] + dc[dcode(md[l])];
                 if (c < best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = md[l]; }
+                if (l == top || md[l + 1] != md[l]) {
+                    if (used == room) {
+                        Token *bigger = realloc(hit, sizeof(Token) * (room *= 2));
+                        if (!bigger) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+                        hit = bigger;
+                    }
+                    hit[used++] = (Token){(uint16_t)l, md[l]};
+                }
             }
+            off[i + 1] = used;
             insert(e, i);
         }
         int k = 0;
@@ -351,7 +373,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
             at += all[j].dist ? all[j].len : 1;
         }
     }
-    free(best); free(pl); free(pd); free(res);
+    free(best); free(pl); free(pd); free(res); free(off); free(hit);
     return total;
 }
 
