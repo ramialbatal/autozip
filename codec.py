@@ -239,7 +239,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
 
 /* Write all tokens: cut them into chunks and grow a block by a chunk while that is cheaper than a block of its own. */
 static void write_all(Enc *e, Token *all, int total) {
-    enum { CHUNK = 1024 };
+    enum { CHUNK = 512 };
     int a = 0;
     size_t at = 0;
     do {

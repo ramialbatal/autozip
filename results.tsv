@@ -7,3 +7,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-11-30					2.16			fail	fast: one optimal-parse pass with chain 4 (lazy chain 4 start) instead of lazy chain 4096
 2026-11-30	2.634253	0.188	3.366	4.349	1.42	2.26	4.67	discard	max/normal: optimal parse keeps the cheapest pass (whole-file estimated cost, lazy parse included), not the last
 2026-11-30	2.917937	0.188	4.187	4.379	1.40	2.95	4.15	keep	optimal parse: cache each position's matches in pass 1 and reuse them in later passes (no re-search); normal 2 passes, max 4 passes
+2026-11-30	2.967307	0.278	4.217	4.407	1.64	3.21	4.29	keep	block split: 512-token chunks instead of 1024 (finer boundaries, all levels)
