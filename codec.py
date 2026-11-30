@@ -20,7 +20,7 @@ import tempfile
 LEVELS = {
     'fast': (32, 258, 258, 4096, 0),
     'normal': (32, 258, 258, 16, 2),
-    'max': (32, 258, 258, 48, 4),
+    'max': (32, 258, 258, 128, 4),
 }
 
 C_SOURCE = r"""
@@ -446,7 +446,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         }
     }
     if (have) emit(&e, in[n - 1], 0);
-    if (passes) e.nt = optimal(&e, all, e.nt, chain < 64 ? chain : 64, passes);
+    if (passes) e.nt = optimal(&e, all, e.nt, chain < 128 ? chain : 128, passes);
     write_all(&e, all, e.nt);
     align(&e.w);
     free(e.head); free(e.prev); free(all);
