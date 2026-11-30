@@ -1,0 +1,23 @@
+name: bench
+# The bench runs every level three times, so it runs only for changes that can move the score or how it is run,
+# once per pull request and once on main. Research branches are judged by the loop itself.
+on:
+  push:
+    branches: [main]
+    paths: [codec.py, bench.py, 'data/**', requirements.txt, .github/workflows/bench.yml]
+  pull_request:
+    paths: [codec.py, bench.py, 'data/**', requirements.txt, .github/workflows/bench.yml]
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      # This runner is slower than the machine running the loop, which checks the time limit.
+      - run: python3 bench.py --no-time-limit

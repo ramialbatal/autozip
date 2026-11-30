@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="autozip: smaller zip files, found by AI agents">
+<defs><linearGradient id="teeth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2c5ff"/><stop offset="1" stop-color="#8250df"/></linearGradient><linearGradient id="word" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d2a8ff"/><stop offset="1" stop-color="#a371f7"/></linearGradient></defs>
+<rect width="1200" height="360" rx="20" fill="#0d1117"/>
+<rect x="228" y="44" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="249" y="65" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="270" y="86" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="291" y="107" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="291" y="128" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="312" y="128" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="312" y="149" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="312" y="170" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="312" y="212" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="312" y="254" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="312" y="296" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="333" y="128" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="333" y="149" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="333" y="170" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="333" y="191" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="333" y="212" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="333" y="233" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="333" y="254" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="333" y="275" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="333" y="296" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="354" y="128" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="354" y="149" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="354" y="191" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="354" y="233" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="354" y="275" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="375" y="107" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="375" y="128" width="17" height="17" rx="3.5" fill="#ffffff"/>
+<rect x="396" y="86" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="417" y="65" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<rect x="438" y="44" width="17" height="17" rx="3.5" fill="url(#teeth)"/>
+<text x="508" y="200" font-size="128" font-weight="800" letter-spacing="-3" fill="#f0f6fc">auto<tspan fill="url(#word)">zip</tspan></text>
+<text x="514" y="256" font-size="30" fill="#9198a1">smaller zip files, found by AI agents</text>
+</svg>

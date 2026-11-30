@@ -1,0 +1,310 @@
+"""The encoder under test. Agents improve this file, and only this file.
+
+compress(data, level) returns a raw DEFLATE stream (RFC 1951) at one of three levels:
+'fast', 'normal' or 'max'. Each level has its own time budget for all of data/dev (see RESEARCH.md).
+Standard inflate must turn the stream back into exactly `data`, so the output stays a normal zip stream.
+
+v0: the classic algorithm that zip itself uses, written in C and compiled from C_SOURCE on first use.
+1. Find earlier copies of the bytes ahead through hash chains of 3-byte prefixes.
+2. Lazy matching: before taking a match, check whether the next byte starts a longer one.
+3. Every 16,383 tokens, write a block: stored, fixed or dynamic Huffman codes, whichever is smallest.
+"""
+import ctypes
+import os
+import subprocess
+import tempfile
+
+# Per level, as in zlib's level 9: (good, lazy, nice, chain). A chain walk is cut to a quarter once the
+# previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
+# the search, and at most `chain` earlier positions are tried.
+LEVELS = {
+    'fast': (32, 258, 258, 4096),
+    'normal': (32, 258, 258, 4096),
+    'max': (32, 258, 258, 4096),
+}
+
+C_SOURCE = r"""
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { WSIZE = 32768, HBITS = 15, MINLEN = 3, MAXLEN = 258, BLOCK = 16383, TOO_FAR = 4096 };
+
+static const uint16_t LBASE[29] = {3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59,
+                                   67, 83, 99, 115, 131, 163, 195, 227, 258};
+static const uint8_t LEXT[29] = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0};
+static const uint16_t DBASE[30] = {1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769,
+                                   1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577};
+static const uint8_t DEXT[30] = {0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
+static const uint8_t ORDER[19] = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
+
+typedef struct { uint16_t len, dist; } Token;   /* a literal byte in len when dist is 0, else a match */
+typedef struct { uint8_t *out; size_t cap, pos; uint64_t acc; int n; } Writer;
+typedef struct {
+    const uint8_t *in; size_t n, start, done;   /* the block runs from start to done in the input */
+    int32_t *head, *prev; Token *tok; int nt; Writer w; uint8_t lcode[MAXLEN + 1];
+} Enc;
+
+static void put(Writer *w, uint32_t bits, int n) {   /* DEFLATE fills each byte from its lowest bit */
+    w->acc |= (uint64_t)bits << w->n;
+    for (w->n += n; w->n >= 8; w->n -= 8, w->acc >>= 8) {
+        if (w->pos < w->cap) w->out[w->pos] = (uint8_t)w->acc;
+        w->pos++;
+    }
+}
+
+static void align(Writer *w) { if (w->n) put(w, 0, 8 - w->n); }
+
+static int dcode(int d) {   /* the distance code: two codes per power of two */
+    if (d <= 2) return d - 1;
+    int k = 31 - __builtin_clz((unsigned)(d - 1));
+    return 2 * k + ((d - 1) >> (k - 1) & 1);
+}
+
+/* Huffman code lengths of at most limit bits: merge the two rarest symbols until one tree is left.
+   Ties go by symbol, so the same counts always give the same code. If the tree is too deep,
+   halve the counts and build it again. */
+static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
+    uint32_t c[288], w[576];
+    int sym[288], parent[576], depth[576], used = 0;
+    for (int s = 0; s < n; s++) {
+        len[s] = 0;
+        c[s] = count[s];
+        if (c[s]) sym[used++] = s;
+    }
+    if (used < 2) {   /* a code needs two symbols, so add one that is never sent */
+        len[used ? sym[0] : 0] = 1;
+        len[used && sym[0] == 0 ? 1 : 0] = 1;
+        return;
+    }
+    for (;;) {
+        for (int i = 1; i < used; i++)   /* by count, then by symbol */
+            for (int j = i; j > 0 && (c[sym[j - 1]] > c[sym[j]] || (c[sym[j - 1]] == c[sym[j]] && sym[j - 1] > sym[j])); j--) {
+                int t = sym[j]; sym[j] = sym[j - 1]; sym[j - 1] = t;
+            }
+        for (int i = 0; i < used; i++) w[i] = c[sym[i]];
+        int a = 0, b = used, nodes = used;   /* the next leaf and the next merged node, both in rising order */
+        while (nodes < 2 * used - 1) {
+            int x[2];
+            for (int k = 0; k < 2; k++) x[k] = a < used && (b >= nodes || w[a] <= w[b]) ? a++ : b++;
+            w[nodes] = w[x[0]] + w[x[1]];
+            parent[x[0]] = parent[x[1]] = nodes++;
+        }
+        int longest = 0;
+        depth[nodes - 1] = 0;
+        for (int i = nodes - 2; i >= 0; i--) depth[i] = depth[parent[i]] + 1;
+        for (int i = 0; i < used; i++) {
+            len[sym[i]] = (uint8_t)depth[i];
+            if (depth[i] > longest) longest = depth[i];
+        }
+        if (longest <= limit) return;
+        for (int i = 0; i < used; i++) c[sym[i]] = (c[sym[i]] + 1) / 2;
+    }
+}
+
+static void codes(const uint8_t *len, int n, uint16_t *code) {   /* canonical codes (RFC 1951 3.2.2), bit-reversed */
+    int count[16] = {0}, next[16] = {0};
+    for (int s = 0; s < n; s++) count[len[s]]++;
+    count[0] = 0;
+    for (int b = 1, c = 0; b < 16; b++) next[b] = c = (c + count[b - 1]) << 1;
+    for (int s = 0; s < n; s++) {
+        int v = len[s] ? next[len[s]]++ : 0, r = 0;
+        for (int k = 0; k < len[s]; k++) r = r << 1 | (v >> k & 1);
+        code[s] = (uint16_t)r;
+    }
+}
+
+static void write_tokens(Enc *e, const uint8_t *ll, const uint8_t *dl) {
+    uint16_t lc[288], dc[30];
+    codes(ll, 288, lc);
+    codes(dl, 30, dc);
+    for (int i = 0; i < e->nt; i++) {
+        Token t = e->tok[i];
+        if (!t.dist) { put(&e->w, lc[t.len], ll[t.len]); continue; }
+        int c = e->lcode[t.len], d = dcode(t.dist);
+        put(&e->w, lc[257 + c], ll[257 + c]);
+        put(&e->w, t.len - LBASE[c], LEXT[c]);
+        put(&e->w, dc[d], dl[d]);
+        put(&e->w, t.dist - DBASE[d], DEXT[d]);
+    }
+    put(&e->w, lc[256], ll[256]);
+}
+
+/* Write the tokens from start to done as one block, in whichever form is smallest. */
+static void write_block(Enc *e, int final) {
+    uint32_t lf[288] = {0}, df[30] = {0}, cf[19] = {0};
+    uint8_t ll[288] = {0}, dl[30], fl[288], fd[30], cl[19], all[318], rs[318], rx[318];
+    for (int i = 0; i < e->nt; i++) {
+        Token t = e->tok[i];
+        if (!t.dist) lf[t.len]++;
+        else { lf[257 + e->lcode[t.len]]++; df[dcode(t.dist)]++; }
+    }
+    lf[256] = 1;
+    lengths(lf, 286, 15, ll);
+    lengths(df, 30, 15, dl);
+    int hlit = 286, hdist = 30, hclen = 19, na, nr = 0;
+    while (hlit > 257 && !ll[hlit - 1]) hlit--;
+    while (hdist > 1 && !dl[hdist - 1]) hdist--;
+    memcpy(all, ll, hlit);
+    memcpy(all + hlit, dl, hdist);
+    na = hlit + hdist;
+    for (int i = 0; i < na;) {   /* run-length code the code lengths: 16 repeats the last, 17 and 18 send zeros */
+        int v = all[i], run = 1;
+        while (i + run < na && all[i + run] == v) run++;
+        i += run;
+        if (v) { rs[nr] = v; rx[nr++] = 0; run--; }
+        while (run >= 3) {
+            int r = v ? (run < 6 ? run : 6) : (run < 138 ? run : 138), s = v ? 16 : r >= 11 ? 18 : 17;
+            rs[nr] = s;
+            rx[nr++] = r - (s == 18 ? 11 : 3);
+            run -= r;
+        }
+        while (run-- > 0) { rs[nr] = v; rx[nr++] = 0; }
+    }
+    for (int i = 0; i < nr; i++) cf[rs[i]]++;
+    lengths(cf, 19, 7, cl);
+    while (hclen > 4 && !cl[ORDER[hclen - 1]]) hclen--;
+
+    uint64_t extra = 0, dyn = 3 + 14 + 3 * hclen, fix = 3;
+    for (int c = 0; c < 29; c++) extra += (uint64_t)lf[257 + c] * LEXT[c];
+    for (int d = 0; d < 30; d++) { extra += (uint64_t)df[d] * DEXT[d]; fd[d] = 5; }
+    for (int s = 0; s < 288; s++) fl[s] = s < 144 ? 8 : s < 256 ? 9 : s < 280 ? 7 : 8;
+    for (int i = 0; i < nr; i++) dyn += cl[rs[i]] + (rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : rs[i] == 18 ? 7 : 0);
+    for (int s = 0; s < 286; s++) { dyn += (uint64_t)lf[s] * ll[s]; fix += (uint64_t)lf[s] * fl[s]; }
+    for (int d = 0; d < 30; d++) { dyn += (uint64_t)df[d] * dl[d]; fix += (uint64_t)df[d] * 5; }
+    dyn += extra;
+    fix += extra;
+    size_t bytes = e->done - e->start, chunks = bytes ? (bytes + 65534) / 65535 : 1;
+    uint64_t sto = chunks * 42 + 8 * (uint64_t)bytes;   /* header, padding and lengths, then the bytes */
+
+    if (sto < dyn && sto < fix) {
+        for (size_t k = 0, at = e->start; k < chunks; k++) {
+            size_t len = bytes - (at - e->start) < 65535 ? bytes - (at - e->start) : 65535;
+            put(&e->w, final && k == chunks - 1, 1);
+            put(&e->w, 0, 2);
+            align(&e->w);
+            put(&e->w, (uint32_t)len, 16);
+            put(&e->w, (uint32_t)~len & 0xffff, 16);
+            if (e->w.pos + len <= e->w.cap) memcpy(e->w.out + e->w.pos, e->in + at, len);
+            e->w.pos += len;
+            at += len;
+        }
+    } else if (fix <= dyn) {
+        put(&e->w, final, 1);
+        put(&e->w, 1, 2);
+        write_tokens(e, fl, fd);
+    } else {
+        uint16_t cc[19];
+        codes(cl, 19, cc);
+        put(&e->w, final, 1);
+        put(&e->w, 2, 2);
+        put(&e->w, hlit - 257, 5);
+        put(&e->w, hdist - 1, 5);
+        put(&e->w, hclen - 4, 4);
+        for (int i = 0; i < hclen; i++) put(&e->w, cl[ORDER[i]], 3);
+        for (int i = 0; i < nr; i++) {
+            put(&e->w, cc[rs[i]], cl[rs[i]]);
+            if (rs[i] >= 16) put(&e->w, rx[i], rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : 7);
+        }
+        write_tokens(e, ll, dl);
+    }
+    e->start = e->done;
+    e->nt = 0;
+}
+
+static void emit(Enc *e, int len, int dist) {
+    e->tok[e->nt].len = (uint16_t)len;
+    e->tok[e->nt].dist = (uint16_t)dist;
+    e->nt++;
+    e->done += dist ? len : 1;
+    if (e->nt == BLOCK) write_block(e, 0);
+}
+
+static uint32_t hash(const uint8_t *p) { return ((uint32_t)p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u >> (32 - HBITS); }
+
+static void insert(Enc *e, size_t i) {
+    if (i + MINLEN > e->n) return;
+    uint32_t h = hash(e->in + i);
+    e->prev[i & (WSIZE - 1)] = e->head[h];
+    e->head[h] = (int32_t)i;
+}
+
+/* The longest earlier copy of the bytes at i, trying at most chain positions, then add i to its chain. */
+static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+    if (i + MINLEN > e->n) return 0;
+    const uint8_t *a = e->in + i;
+    int best = 0, most = e->n - i < MAXLEN ? (int)(e->n - i) : MAXLEN;
+    for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && chain-- > 0; c = e->prev[c & (WSIZE - 1)]) {
+        const uint8_t *b = e->in + c;
+        if (b[best] != a[best]) continue;   /* cannot be longer than the best so far */
+        int len = 0;
+        while (len < most && a[len] == b[len]) len++;
+        if (len > best) {
+            best = len;
+            *dist = (int)(i - c);
+            if (len >= nice || len == most) break;
+        }
+    }
+    insert(e, i);
+    return best >= MINLEN ? best : 0;
+}
+
+size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain) {
+    Enc e = {in, n, 0, 0, malloc(sizeof(int32_t) << HBITS), malloc(sizeof(int32_t) * WSIZE),
+             malloc(sizeof(Token) * BLOCK), 0, {out, cap, 0, 0, 0}, {0}};
+    if (!e.head || !e.prev || !e.tok) { free(e.head); free(e.prev); free(e.tok); return 0; }
+    memset(e.head, 0xff, sizeof(int32_t) << HBITS);
+    memset(e.prev, 0xff, sizeof(int32_t) * WSIZE);
+    for (int c = 0; c < 29; c++)
+        for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
+
+    int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
+    for (size_t i = 0; i < n;) {
+        int dist = 0, len = 0;
+        if (!have || prev_len < lazy) len = find(&e, i, have && prev_len >= good ? chain / 4 : chain, nice, &dist);
+        else insert(&e, i);
+        if (len == MINLEN && dist > TOO_FAR) len = 0;   /* a short, far match costs more bits than it saves */
+        if (have && prev_len >= MINLEN && len <= prev_len) {   /* the match at i - 1 is at least as long: send it */
+            emit(&e, prev_len, prev_dist);
+            for (size_t j = i + 1; j < i - 1 + prev_len; j++) insert(&e, j);
+            i += prev_len - 1;
+            have = 0;
+        } else {
+            if (have) emit(&e, in[i - 1], 0);
+            have = 1, prev_len = len, prev_dist = dist;
+            i++;
+        }
+    }
+    if (have) emit(&e, in[n - 1], 0);
+    write_block(&e, 1);
+    align(&e.w);
+    free(e.head); free(e.prev); free(e.tok);
+    return e.w.pos <= cap ? e.w.pos : 0;
+}
+"""
+_lib = None
+
+
+def library():
+    """Compile C_SOURCE once per process, in a temporary folder that goes once the library is loaded."""
+    global _lib
+    if _lib is None:
+        with tempfile.TemporaryDirectory() as folder:
+            source, shared = os.path.join(folder, 'codec.c'), os.path.join(folder, 'codec.so')
+            with open(source, 'w') as f:
+                f.write(C_SOURCE)
+            subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-o', shared, source], check=True)
+            _lib = ctypes.CDLL(shared)
+        _lib.encode.restype = ctypes.c_size_t
+        _lib.encode.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t] + [ctypes.c_int] * 4
+    return _lib
+
+
+def compress(data: bytes, level: str) -> bytes:
+    good, lazy, nice, chain = LEVELS[level]
+    cap = len(data) + len(data) // 8 + 1024  # more than a stored stream needs, which is the worst case
+    out = ctypes.create_string_buffer(cap)
+    size = library().encode(data, len(data), out, cap, good, lazy, nice, chain)
+    if not size:
+        raise MemoryError('the encoder ran out of memory or output space')
+    return out.raw[:size]
