@@ -175,28 +175,41 @@ static void write_block(Enc *e, int final) {
     memcpy(all, ll, hlit);
     memcpy(all + hlit, dl, hdist);
     na = hlit + hdist;
-    for (int i = 0; i < na;) {   /* run-length code the code lengths: 16 repeats the last, 17 and 18 send zeros */
-        int v = all[i], run = 1;
-        while (i + run < na && all[i + run] == v) run++;
-        i += run;
-        if (v) { rs[nr] = v; rx[nr++] = 0; run--; }
-        while (run >= 3) {
-            int r = v ? (run < 6 ? run : 6) : (run < 138 ? run : 138), s = v ? 16 : r >= 11 ? 18 : 17;
-            rs[nr] = s;
-            rx[nr++] = r - (s == 18 ? 11 : 3);
-            run -= r;
+    /* try the header with and without the repeat codes 16 and 17/18 and keep the smallest */
+    uint64_t hbits = ~0ull;
+    uint8_t brs[318], brx[318], bcl[19];
+    int bnr = 0, bhclen = 19;
+    for (int mode = 0; mode < 4; mode++) {
+        nr = 0;
+        for (int i = 0; i < na;) {   /* run-length code the code lengths: 16 repeats the last, 17 and 18 send zeros */
+            int v = all[i], run = 1;
+            while (i + run < na && all[i + run] == v) run++;
+            i += run;
+            if (v) { rs[nr] = v; rx[nr++] = 0; run--; }
+            while (run >= 3 && (v ? mode & 1 : mode & 2)) {
+                int r = v ? (run < 6 ? run : 6) : (run < 138 ? run : 138), s = v ? 16 : r >= 11 ? 18 : 17;
+                rs[nr] = s;
+                rx[nr++] = r - (s == 18 ? 11 : 3);
+                run -= r;
+            }
+            while (run-- > 0) { rs[nr] = v; rx[nr++] = 0; }
         }
-        while (run-- > 0) { rs[nr] = v; rx[nr++] = 0; }
+        memset(cf, 0, sizeof cf);
+        for (int i = 0; i < nr; i++) cf[rs[i]]++;
+        lengths(cf, 19, 7, cl);
+        hclen = 19;
+        while (hclen > 4 && !cl[ORDER[hclen - 1]]) hclen--;
+        uint64_t h = 3 * hclen;
+        for (int i = 0; i < nr; i++) h += cl[rs[i]] + (rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : rs[i] == 18 ? 7 : 0);
+        if (h < hbits) { hbits = h; bnr = nr; bhclen = hclen; memcpy(brs, rs, nr); memcpy(brx, rx, nr); memcpy(bcl, cl, 19); }
     }
-    for (int i = 0; i < nr; i++) cf[rs[i]]++;
-    lengths(cf, 19, 7, cl);
-    while (hclen > 4 && !cl[ORDER[hclen - 1]]) hclen--;
+    nr = bnr; hclen = bhclen;
+    memcpy(rs, brs, nr); memcpy(rx, brx, nr); memcpy(cl, bcl, 19);
 
-    uint64_t extra = 0, dyn = 3 + 14 + 3 * hclen, fix = 3;
+    uint64_t extra = 0, dyn = 3 + 14 + hbits, fix = 3;
     for (int c = 0; c < 29; c++) extra += (uint64_t)lf[257 + c] * LEXT[c];
     for (int d = 0; d < 30; d++) { extra += (uint64_t)df[d] * DEXT[d]; fd[d] = 5; }
     for (int s = 0; s < 288; s++) fl[s] = s < 144 ? 8 : s < 256 ? 9 : s < 280 ? 7 : 8;
-    for (int i = 0; i < nr; i++) dyn += cl[rs[i]] + (rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : rs[i] == 18 ? 7 : 0);
     for (int s = 0; s < 286; s++) { dyn += (uint64_t)lf[s] * ll[s]; fix += (uint64_t)lf[s] * fl[s]; }
     for (int d = 0; d < 30; d++) { dyn += (uint64_t)df[d] * dl[d]; fix += (uint64_t)df[d] * 5; }
     dyn += extra;
