@@ -18,9 +18,9 @@ import tempfile
 # previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
 # the search, and at most `chain` earlier positions are tried.
 LEVELS = {
-    'fast': (32, 258, 258, 4096),
-    'normal': (32, 258, 258, 4096),
-    'max': (32, 258, 258, 4096),
+    'fast': (32, 258, 258, 4096, 0),
+    'normal': (32, 258, 258, 4096, 0),
+    'max': (32, 258, 258, 16, 1),
 }
 
 C_SOURCE = r"""
@@ -297,7 +297,65 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
     return best >= MINLEN ? best : 0;
 }
 
-size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain) {
+
+/* Optimal parse: price every literal and match with the code lengths of the previous parse, find the cheapest
+   path through the data (nearest distance for each length), and repeat with the new parse's lengths. */
+static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+    size_t n = e->n;
+    uint32_t *best = malloc(sizeof(uint32_t) * (n + 1));
+    uint16_t *pl = malloc(2 * (n + 1)), *pd = malloc(2 * (n + 1));
+    Token *res = malloc(sizeof(Token) * (n + 1));
+    if (!best || !pl || !pd || !res) { free(best); free(pl); free(pd); free(res); return total; }
+    for (int pass = 0; pass < passes; pass++) {
+        uint32_t lf[288] = {0}, df[30] = {0}, lit[256], lc[MAXLEN + 1], dc[30];
+        uint8_t ll[288], dl[30];
+        count_tokens(e, all, total, lf, df);
+        lf[256] = 1;
+        lengths(lf, 286, 15, ll);
+        lengths(df, 30, 15, dl);
+        for (int s = 0; s < 256; s++) lit[s] = ll[s] ? ll[s] : 13;   /* an unused symbol gets a high price */
+        for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; lc[l] = (ll[257 + c] ? ll[257 + c] : 13) + LEXT[c]; }
+        for (int d = 0; d < 30; d++) dc[d] = (dl[d] ? dl[d] : 13) + DEXT[d];
+        memset(e->head, 0xff, sizeof(int32_t) << HBITS);
+        memset(e->prev, 0xff, sizeof(int32_t) * WSIZE);
+        for (size_t i = 0; i <= n; i++) best[i] = 0xffffffffu;
+        best[0] = 0;
+        for (size_t i = 0; i < n; i++) {
+            uint32_t base = best[i];
+            if (base + lit[e->in[i]] < best[i + 1]) { best[i + 1] = base + lit[e->in[i]]; pl[i + 1] = 1; pd[i + 1] = 0; }
+            if (i + MINLEN > n) continue;
+            const uint8_t *a = e->in + i;
+            int most = n - i < MAXLEN ? (int)(n - i) : MAXLEN, top = MINLEN - 1, left = chain;
+            uint16_t md[MAXLEN + 2];
+            for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && left-- > 0; c = e->prev[c & (WSIZE - 1)]) {
+                const uint8_t *b = e->in + c;
+                if (top >= MINLEN && b[top] != a[top]) continue;   /* cannot give a longer length */
+                int len = 0;
+                while (len < most && a[len] == b[len]) len++;
+                for (; top < len; top++) md[top + 1] = (uint16_t)(i - c);
+                if (len == most) break;
+            }
+            for (int l = MINLEN; l <= top; l++) {
+                uint32_t c = base + lc[l] + dc[dcode(md[l])];
+                if (c < best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = md[l]; }
+            }
+            insert(e, i);
+        }
+        int k = 0;
+        for (size_t i = n; i > 0; i -= pl[i]) res[k++] = (Token){pl[i], pd[i]};
+        total = k;
+        size_t at = 0;
+        for (int j = 0; j < k; j++) {
+            all[j] = res[k - 1 - j];
+            if (!all[j].dist) all[j].len = e->in[at];
+            at += all[j].dist ? all[j].len : 1;
+        }
+    }
+    free(best); free(pl); free(pd); free(res);
+    return total;
+}
+
+size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain, int passes) {
     Enc e = {in, n, 0, 0, malloc(sizeof(int32_t) << HBITS), malloc(sizeof(int32_t) * WSIZE),
              malloc(sizeof(Token) * (n + 1)), 0, {out, cap, 0, 0, 0}, {0}};
     if (!e.head || !e.prev || !e.tok) { free(e.head); free(e.prev); free(e.tok); return 0; }
@@ -325,6 +383,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         }
     }
     if (have) emit(&e, in[n - 1], 0);
+    if (passes) e.nt = optimal(&e, all, e.nt, chain < 16 ? chain : 16, passes);
     write_all(&e, all, e.nt);
     align(&e.w);
     free(e.head); free(e.prev); free(all);
@@ -354,15 +413,15 @@ def library():
                 build(folder)
                 _lib = ctypes.CDLL(os.path.join(folder, 'codec.so'))
         _lib.encode.restype = ctypes.c_size_t
-        _lib.encode.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t] + [ctypes.c_int] * 4
+        _lib.encode.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t] + [ctypes.c_int] * 5
     return _lib
 
 
 def compress(data: bytes, level: str) -> bytes:
-    good, lazy, nice, chain = LEVELS[level]
+    good, lazy, nice, chain, passes = LEVELS[level]
     cap = len(data) + len(data) // 8 + 1024  # more than a stored stream needs, which is the worst case
     out = ctypes.create_string_buffer(cap)
-    size = library().encode(data, len(data), out, cap, good, lazy, nice, chain)
+    size = library().encode(data, len(data), out, cap, good, lazy, nice, chain, passes)
     if not size:
         raise MemoryError('the encoder ran out of memory or output space')
     return out.raw[:size]

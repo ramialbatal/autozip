@@ -1,3 +1,4 @@
 date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-11-30	0.023720	0.024	0.024	0.024	1.37	1.19	1.18	keep	v0: zip's own algorithm in C (hash chains, lazy matching, the smallest of stored, fixed or dynamic blocks) at every level
 2026-11-30	0.187614	0.188	0.188	0.188	1.47	1.57	1.46	keep	split blocks by cost: merge 1024-token chunks while one dynamic block is cheaper than two (all levels)
+2026-11-30	1.247177	0.188	0.188	3.366	1.42	1.40	2.35	keep	max: one optimal-parse pass (priced by a chain-16 lazy parse's code lengths, chain 16, nearest distance per length)
