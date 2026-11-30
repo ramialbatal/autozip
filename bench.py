@@ -291,7 +291,7 @@ def main():
             (any(None in r for r in runs[1:]), 'a later run failed on an input (see the message above)'),
             (any(r != runs[0] for r in runs[1:] if None not in r), 'the same input gave different streams'),
             (timed and ratio[level] > BUDGETS[level],
-             f'compressing data/{"test" if args.test else "dev"} took {ratio[level]:.2f}x zip -9\'s time, over its budget of {BUDGETS[level]}x'),
+             f'compressing data/{"test" if args.test else "dev"} took {ratio[level]:.3f}x zip -9\'s time, over its budget of {BUDGETS[level]}x'),
         ] if bad]
 
     print(f"{'file':26}{'size':>10}{'zip -9':>10}" + ''.join(f'{level:>9}' for level in LEVELS))
@@ -324,7 +324,7 @@ def main():
             ratio[level] = max(ratio[level], again)
             errors += [f'{level}: {msg}' for bad, msg in [
                 (any(r != streams[level] for r in runs), 'the confirmation run gave different streams'),
-                (ratio[level] > BUDGETS[level], f'the confirmation run took {again:.2f}x zip -9\'s time, over its budget'),
+                (ratio[level] > BUDGETS[level], f'the confirmation run took {again:.3f}x zip -9\'s time, over its budget of {BUDGETS[level]}x'),
             ] if bad]
         print(f"{'confirmed (x zip -9)':46}" + ''.join(f'{ratio[lv]:8.2f}x' for lv in LEVELS) + '   (the slower of two timings)')
         for msg in errors:
