@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="420" viewBox="0 0 820 420" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Every experiment and the best score so far: 0.02%">
+<style>@media (prefers-color-scheme: dark) { [fill="#1f2328"]{fill:#e6edf3} [fill="#59636e"]{fill:#9198a1} [fill="#8250df"]{fill:#a371f7} [fill="#afb8c1"]{fill:#6e7681} [fill="#d1d9e0"]{fill:#3d444d} [fill="#f6f8fa"]{fill:#151b23} [fill="#fbefff"]{fill:#a371f726} [fill="#ffffff"]{fill:#0d1117} [stroke="#1f2328"]{stroke:#e6edf3} [stroke="#59636e"]{stroke:#9198a1} [stroke="#8250df"]{stroke:#a371f7} [stroke="#afb8c1"]{stroke:#6e7681} [stroke="#d1d9e0"]{stroke:#3d444d} [stroke="#f6f8fa"]{stroke:#151b23} [stroke="#fbefff"]{stroke:#a371f726} [stroke="#ffffff"]{stroke:#0d1117} }</style>
+<rect width="820" height="420" rx="12" fill="#ffffff"/>
 <text x="30" y="34" font-size="19" font-weight="700" fill="#1f2328">Every experiment, and the best so far</text>
 <text x="30" y="57" font-size="13.5" fill="#59636e">Score: how much smaller than zip -9, averaged over the 15 practice files and the three levels. Higher is better.</text>
 <line x1="76" x2="780" y1="358.0" y2="358.0" stroke="#d1d9e0" stroke-width="0.8"/>
