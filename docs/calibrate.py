@@ -51,7 +51,10 @@ dev = [i for i, name in enumerate(files) if name.startswith('dev/')]
 
 def fastest(code):
     """Each file's streams, and its fastest time of RUNS runs."""
-    runs = [bench.compress_all(code.encode(), datas, True, None, 'max', IMAGE) for _ in range(bench.RUNS)]
+    with bench.prepared(code.encode(), True, IMAGE) as (folder, error):
+        if error:
+            sys.exit(error)
+        runs = [bench.compress_all(folder, datas, True, None, 'max', IMAGE) for _ in range(bench.RUNS)]
     return runs[0][0], [min(t) for t in zip(*(times for _, times in runs))]
 
 

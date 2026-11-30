@@ -25,15 +25,20 @@ It can be done: ECT, a later encoder, matches zopfli's size in about a tenth of 
 
 1. Edit only `codec.py`. Keep `compress(data: bytes, level: str) -> bytes`, returning a raw DEFLATE stream
    (RFC 1951), where `level` is `'fast'`, `'normal'` or `'max'`.
-2. Python standard library and numpy, plus C that `codec.py` holds as source, compiles with `cc` and loads with `ctypes`.
+2. Python standard library and numpy, plus C that `codec.py` holds as source, compiles with `cc` in `build()` and loads
+   with `ctypes`.
    The C links only libc and libm. No zopfli, libdeflate or other compression packages or libraries,
    and no code copied from them (the standard library's zlib is fine).
 3. `python3 bench.py` must pass: every file restores exactly at every level, the same input always gives the same stream,
    and `codec.py` is at most 32,000 bytes. In the loop, each level must also fit its budget.
    There, each file runs at each level in its own new container, with no network, one CPU, 2 GB of memory,
    64 processes and a 512 MB `/tmp`, so stay within those too.
-   The loop's clock is each container's whole run time, including its start, and any C is compiled again in every
-   container, so that counts too. zip -9 is timed the same way, and each input's fastest of three runs counts.
+   The loop's clock is each container's whole run time, including its start and the import of `codec.py`.
+   zip -9 is timed the same way, and each input's fastest of three runs counts.
+   Compiling is off the clock: `codec.py` may define `build(folder)`, which the judge calls once before any timing,
+   with an empty folder, in a container with no data and no network, for at most 5 minutes and 16 MB of files.
+   The timed runs find those files in `build/` next to `codec.py`, and can read them but not change them.
+   v0 compiles its C there.
    The clock varies by up to about 6% between runs, and a level over its budget fails by any amount, so leave a 10% margin.
    A run that would be kept is timed twice and must fit its budgets both times.
    `python3 bench.py` in your copy runs without containers, so it cannot check the budgets, and its times read higher
