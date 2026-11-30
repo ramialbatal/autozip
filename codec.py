@@ -217,7 +217,55 @@ static void emit(Enc *e, int len, int dist) {
     e->tok[e->nt].dist = (uint16_t)dist;
     e->nt++;
     e->done += dist ? len : 1;
-    if (e->nt == BLOCK) write_block(e, 0);
+}
+
+/* Estimated bits of one dynamic block with these symbol counts: codes, extra bits, and about 4 bits per used symbol. */
+static uint64_t cost(const uint32_t *lf, const uint32_t *df) {
+    uint8_t ll[288], dl[30];
+    uint64_t bits = 17;
+    lengths(lf, 286, 15, ll);
+    lengths(df, 30, 15, dl);
+    for (int s = 0; s < 286; s++) bits += (uint64_t)lf[s] * (ll[s] + (s > 256 ? LEXT[s - 257] : 0)) + 4 * (lf[s] > 0);
+    for (int d = 0; d < 30; d++) bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + 4 * (df[d] > 0);
+    return bits;
+}
+
+static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *df) {
+    for (int i = 0; i < n; i++) {
+        if (!t[i].dist) lf[t[i].len]++;
+        else { lf[257 + e->lcode[t[i].len]]++; df[dcode(t[i].dist)]++; }
+    }
+}
+
+/* Write all tokens: cut them into chunks and grow a block by a chunk while that is cheaper than a block of its own. */
+static void write_all(Enc *e, Token *all, int total) {
+    enum { CHUNK = 1024 };
+    int a = 0;
+    size_t at = 0;
+    do {
+        uint32_t lf[288] = {0}, df[30] = {0};
+        int b = a + CHUNK < total ? a + CHUNK : total;
+        count_tokens(e, all + a, b - a, lf, df);
+        lf[256] = 1;
+        while (b < total) {
+            uint32_t nf[288] = {0}, nd[30] = {0}, mf[288], md[30];
+            int c = b + CHUNK < total ? b + CHUNK : total;
+            count_tokens(e, all + b, c - b, nf, nd);
+            nf[256] = 1;
+            for (int s = 0; s < 288; s++) mf[s] = lf[s] + nf[s] - (s == 256);
+            for (int d = 0; d < 30; d++) md[d] = df[d] + nd[d];
+            if (cost(mf, md) > cost(lf, df) + cost(nf, nd)) break;
+            memcpy(lf, mf, sizeof lf);
+            memcpy(df, md, sizeof df);
+            b = c;
+        }
+        size_t bytes = 0;
+        for (int i = a; i < b; i++) bytes += all[i].dist ? all[i].len : 1;
+        e->tok = all + a; e->nt = b - a; e->start = at; e->done = at + bytes;
+        write_block(e, b == total);
+        at += bytes;
+        a = b;
+    } while (a < total);
 }
 
 static uint32_t hash(const uint8_t *p) { return ((uint32_t)p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u >> (32 - HBITS); }
@@ -251,13 +299,14 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
 
 size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain) {
     Enc e = {in, n, 0, 0, malloc(sizeof(int32_t) << HBITS), malloc(sizeof(int32_t) * WSIZE),
-             malloc(sizeof(Token) * BLOCK), 0, {out, cap, 0, 0, 0}, {0}};
+             malloc(sizeof(Token) * (n + 1)), 0, {out, cap, 0, 0, 0}, {0}};
     if (!e.head || !e.prev || !e.tok) { free(e.head); free(e.prev); free(e.tok); return 0; }
     memset(e.head, 0xff, sizeof(int32_t) << HBITS);
     memset(e.prev, 0xff, sizeof(int32_t) * WSIZE);
     for (int c = 0; c < 29; c++)
         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
 
+    Token *all = e.tok;
     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
     for (size_t i = 0; i < n;) {
         int dist = 0, len = 0;
@@ -276,9 +325,9 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         }
     }
     if (have) emit(&e, in[n - 1], 0);
-    write_block(&e, 1);
+    write_all(&e, all, e.nt);
     align(&e.w);
-    free(e.head); free(e.prev); free(e.tok);
+    free(e.head); free(e.prev); free(all);
     return e.w.pos <= cap ? e.w.pos : 0;
 }
 """
