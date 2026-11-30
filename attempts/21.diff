@@ -1,0 +1,68 @@
+diff --git a/codec.py b/codec.py
+index 0a0f586..87be0af 100644
+--- a/codec.py
++++ b/codec.py
+@@ -14,13 +14,13 @@ import os
+ import subprocess
+ import tempfile
+ 
+-# Per level, as in zlib's level 9: (good, lazy, nice, chain). A chain walk is cut to a quarter once the
++# Per level, as in zlib's level 9: (good, lazy, nice, chain, passes, start). A chain walk is cut to a quarter once the
+ # previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
+ # the search, and at most `chain` earlier positions are tried.
+ LEVELS = {
+-    'fast': (32, 258, 258, 4096, 0),
+-    'normal': (32, 258, 258, 16, 2),
+-    'max': (32, 258, 258, 128, 4),
++    'fast': (32, 258, 258, 4, 1, 1),
++    'normal': (32, 258, 258, 16, 2, 16),
++    'max': (32, 258, 258, 128, 4, 128),
+ }
+ 
+ C_SOURCE = r"""
+@@ -418,7 +418,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+     return total;
+ }
+ 
+-size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain, int passes) {
++size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain, int passes, int start) {
+     Enc e = {in, n, 0, 0, malloc(sizeof(int32_t) << HBITS), malloc(sizeof(int32_t) * WSIZE),
+              malloc(sizeof(Token) * (n + 1)), 0, {out, cap, 0, 0, 0}, {0}};
+     if (!e.head || !e.prev || !e.tok) { free(e.head); free(e.prev); free(e.tok); return 0; }
+@@ -431,7 +431,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
+     for (size_t i = 0; i < n;) {
+         int dist = 0, len = 0;
+-        if (!have || prev_len < lazy) len = find(&e, i, have && prev_len >= good ? chain / 4 : chain, nice, &dist);
++        if (!have || prev_len < lazy) len = find(&e, i, have && prev_len >= good ? start / 4 : start, nice, &dist);
+         else insert(&e, i);
+         if (len == MINLEN && dist > TOO_FAR) len = 0;   /* a short, far match costs more bits than it saves */
+         if (have && prev_len >= MINLEN && len <= prev_len) {   /* the match at i - 1 is at least as long: send it */
+@@ -446,7 +446,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+         }
+     }
+     if (have) emit(&e, in[n - 1], 0);
+-    if (passes) e.nt = optimal(&e, all, e.nt, chain < 128 ? chain : 128, passes);
++    if (passes) e.nt = optimal(&e, all, e.nt, chain, passes);
+     write_all(&e, all, e.nt);
+     align(&e.w);
+     free(e.head); free(e.prev); free(all);
+@@ -476,15 +476,15 @@ def library():
+                 build(folder)
+                 _lib = ctypes.CDLL(os.path.join(folder, 'codec.so'))
+         _lib.encode.restype = ctypes.c_size_t
+-        _lib.encode.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t] + [ctypes.c_int] * 5
++        _lib.encode.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t] + [ctypes.c_int] * 6
+     return _lib
+ 
+ 
+ def compress(data: bytes, level: str) -> bytes:
+-    good, lazy, nice, chain, passes = LEVELS[level]
++    good, lazy, nice, chain, passes, start = LEVELS[level]
+     cap = len(data) + len(data) // 8 + 1024  # more than a stored stream needs, which is the worst case
+     out = ctypes.create_string_buffer(cap)
+-    size = library().encode(data, len(data), out, cap, good, lazy, nice, chain, passes)
++    size = library().encode(data, len(data), out, cap, good, lazy, nice, chain, passes, start)
+     if not size:
+         raise MemoryError('the encoder ran out of memory or output space')
+     return out.raw[:size]
