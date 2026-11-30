@@ -9,3 +9,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-11-30	2.917937	0.188	4.187	4.379	1.40	2.95	4.15	keep	optimal parse: cache each position's matches in pass 1 and reuse them in later passes (no re-search); normal 2 passes, max 4 passes
 2026-11-30	2.967307	0.278	4.217	4.407	1.64	3.21	4.29	keep	block split: 512-token chunks instead of 1024 (finer boundaries, all levels)
 2026-11-30	3.305032	0.278	4.217	5.421	1.67	3.20	4.64	keep	max: chain 48 (was 16) for the lazy start and the optimal parse's match search
+2026-11-30	3.273160	0.278	4.160	5.381	1.61	3.06	4.40	discard	optimal parse: price each 64KB segment of input with the code lengths of the previous parse's tokens in that segment (not the whole file)

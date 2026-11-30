@@ -20,8 +20,9 @@
 <text x="639.2" y="378" text-anchor="middle" font-size="12" fill="#59636e">8</text>
 <text x="780.0" y="378" text-anchor="middle" font-size="12" fill="#59636e">10</text>
 <text x="428" y="400" text-anchor="middle" font-size="13" fill="#1f2328">Experiment (0 is v0, zip's own algorithm in C)</text>
-<path d="M76.0,356.5 L146.4,356.5 L146.4,345.9 L216.8,345.9 L216.8,277.6 L287.2,277.6 L287.2,209.2 L357.6,209.2 L357.6,188.1 L568.8,188.1 L568.8,169.8 L639.2,169.8 L639.2,166.6 L709.6,166.6 L709.6,144.8 L709.6,144.8" fill="none" stroke="#8250df" stroke-width="2"/>
+<path d="M76.0,356.5 L146.4,356.5 L146.4,345.9 L216.8,345.9 L216.8,277.6 L287.2,277.6 L287.2,209.2 L357.6,209.2 L357.6,188.1 L568.8,188.1 L568.8,169.8 L639.2,169.8 L639.2,166.6 L709.6,166.6 L709.6,144.8 L780.0,144.8" fill="none" stroke="#8250df" stroke-width="2"/>
 <circle cx="498.4" cy="188.1" r="3.5" fill="#afb8c1" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="780.0" cy="146.9" r="3.5" fill="#afb8c1" stroke="#ffffff" stroke-width="1.5"/>
 <circle cx="76.0" cy="356.5" r="5" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
 <circle cx="146.4" cy="345.9" r="5" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
 <circle cx="216.8" cy="277.6" r="5" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
