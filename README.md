@@ -50,22 +50,13 @@ Then the next round starts. A night of running is a dozen experiments or more, w
 through hash chains, uses lazy matching, and writes each block in whichever of DEFLATE's three forms is smallest.
 It comes out within 0.03% of `zip -9` and inside every time budget. Every version after it comes from the loop.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/round-dark.svg">
-  <img src="docs/round.svg" alt="One round: try one idea, check it, score it, keep or undo it, then start again">
-</picture>
+<img src="docs/round.svg" alt="One round: try one idea, check it, score it, keep or undo it, then start again">
 
 ## Where it stands
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
-  <img src="docs/progress.svg" alt="Every experiment's score, and the best so far">
-</picture>
+<img src="docs/progress.svg" alt="Every experiment's score, and the best so far">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/levels-dark.svg">
-  <img src="docs/levels.svg" alt="The best version at its three levels, against zip -9, libdeflate and zopfli, with each level's time budget">
-</picture>
+<img src="docs/levels.svg" alt="The best version at its three levels, against zip -9, libdeflate and zopfli, with each level's time budget">
 
 Both charts are drawn from [`results.tsv`](results.tsv) after every round, so they are always up to date.
 Experiments run on the `research` branch and reach `main` at milestones, so `research` is usually a little ahead.
@@ -125,10 +116,7 @@ That lets the agents make room for new ideas without losing any bytes.
 
 ### The pieces
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/how-it-works-dark.svg">
-  <img src="docs/how-it-works.svg" alt="How one round works: the AI agent and the encoder run in throwaway containers, your computer decides">
-</picture>
+<img src="docs/how-it-works.svg" alt="How one round works: the AI agent and the encoder run in throwaway containers, your computer decides">
 
 Everything that **decides** stays on your computer: the loop, the referee, git and the notebook.
 Everything that **runs code written by an AI** runs in a throwaway container that is deleted afterwards.

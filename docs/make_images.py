@@ -1,4 +1,5 @@
-"""Draws the README images in docs/, in a light and a dark version that match GitHub's themes.
+"""Draws the README images in docs/. Each one carries GitHub's light and dark colours, and shows the dark ones
+when the viewer prefers dark: one plain image, which every GitHub app shows (some skip <picture>).
 
   python3 docs/make_images.py
 
@@ -49,6 +50,15 @@ def nice_ticks(lo, hi, count=6):
 def svg(w, h, body, label):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
             f'font-family="{FONT}" role="img" aria-label="{label}">\n' + '\n'.join(body) + '\n</svg>\n')
+
+
+def themed(w, h, body, label):
+    """An image drawn in the light colours, on its own background, with a style that swaps in the dark colours.
+    The style matches the colour attributes themselves, since CSS overrides them, so nothing else needs marking."""
+    light, dark = THEMES['light'], THEMES['dark']
+    swaps = {f'[{a}="{light[k]}"]{{{a}:{dark[k]}}}' for k in light for a in ('fill', 'stroke') if light[k] != dark[k]}
+    style = f'<style>@media (prefers-color-scheme: dark) {{ {" ".join(sorted(swaps))} }}</style>'
+    return svg(w, h, [style, f'<rect width="{w}" height="{h}" rx="12" fill="{light["card"]}"/>'] + body, label)
 
 
 def number(x, y, n, t):  # a step number in a filled circle
@@ -134,7 +144,7 @@ def progress(t):
                 f'<text x="{lx + 74}" y="{top - 17.5}" font-size="13" fill="{t["ink"]}">not kept</text>'
                 f'<line x1="{lx + 150}" x2="{lx + 176}" y1="{top - 22}" y2="{top - 22}" stroke="{t["accent"]}" stroke-width="2"/>'
                 f'<text x="{lx + 183}" y="{top - 17.5}" font-size="13" fill="{t["ink"]}">best so far</text>')
-    return svg(w, h, body, f'Every experiment and the best score so far: {best:.2f}%' if best is not None else 'No experiments yet')
+    return themed(w, h, body, f'Every experiment and the best score so far: {best:.2f}%' if best is not None else 'No experiments yet')
 
 
 def levels(t):
@@ -196,7 +206,7 @@ def levels(t):
                 f'<text x="{lx + 11}" y="{top - 14.5}" font-size="12.5" fill="{t["ink"]}">autozip</text>'
                 f'<circle cx="{lx + 75}" cy="{top - 19}" r="5" fill="none" stroke="{t["other"]}" stroke-width="2.2"/>'
                 f'<text x="{lx + 86}" y="{top - 14.5}" font-size="12.5" fill="{t["ink"]}">other encoders</text>')
-    return svg(w, h, body, 'The best version at its three levels, against zip -9, libdeflate and zopfli')
+    return themed(w, h, body, 'The best version at its three levels, against zip -9, libdeflate and zopfli')
 
 
 def round_steps(t):
@@ -223,7 +233,7 @@ def round_steps(t):
                 f'stroke-dasharray="6 5" marker-end="url(#tip)"/>')
     body.append(f'<text x="{(left + right) / 2}" y="{low - 8}" text-anchor="middle" font-size="13.5" fill="{t["ink2"]}">'
                 'write it in the notebook, then the next round starts</text>')
-    return svg(x0 * 2 + 4 * cw + 3 * gap, low + 16, body, 'One round: try one idea, check it, score it, keep or undo it, then start again')
+    return themed(x0 * 2 + 4 * cw + 3 * gap, low + 16, body, 'One round: try one idea, check it, score it, keep or undo it, then start again')
 
 
 def pieces(t):
@@ -275,12 +285,11 @@ def pieces(t):
                 f'<text x="40" y="457" font-size="12" fill="{t["ink2"]}">trusted: decides and checks</text>')
     body.append(f'<rect x="222" y="448" width="14" height="10" rx="2" fill="{t["box"]}" stroke="{t["other"]}" stroke-dasharray="3 2"/>'
                 f'<text x="242" y="457" font-size="12" fill="{t["ink2"]}">runs code the AI wrote, deleted after each use</text>')
-    return svg(1030, 470, body, 'How one round works: the AI agent and the encoder run in throwaway containers, your computer decides')
+    return themed(1030, 470, body, 'How one round works: the AI agent and the encoder run in throwaway containers, your computer decides')
 
 
 if __name__ == '__main__':
     (HERE / 'banner.svg').write_text(banner())
     for name, draw in (('progress', progress), ('levels', levels), ('round', round_steps), ('how-it-works', pieces)):
-        for theme, t in THEMES.items():
-            (HERE / f'{name}{"-dark" if theme == "dark" else ""}.svg').write_text(draw(t))
+        (HERE / f'{name}.svg').write_text(draw(THEMES['light']))
     print('wrote', ', '.join(sorted(p.name for p in HERE.glob('*.svg'))))
