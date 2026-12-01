@@ -234,3 +234,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.985609	5.494	6.196	6.267	1.91	3.19	5.35	discard	fast: distance prices weigh entropy 16/32 (was 8/32) in the optimal parse, as normal does
 2026-12-01	5.987707	5.511	6.198	6.255	1.88	3.16	5.27	discard	optimal parse: an unused distance code is priced 5 bits (was 7), all levels
 2026-12-01	5.990861	5.509	6.196	6.267	1.88	3.15	5.36	discard	no note
+2026-12-01	4.068732	3.688	4.229	4.289	1.69	2.71	4.50	discard	libdeflate-style match finder: chains on a 4-byte hash plus a separate length-3 table (latest position, within 4096), all levels
