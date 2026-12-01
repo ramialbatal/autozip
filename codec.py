@@ -100,7 +100,23 @@ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
             if (depth[i] > longest) longest = depth[i];
         }
         if (longest <= limit) return;
-        for (int i = 0; i < used; i++) c[sym[i]] = (c[sym[i]] + 1) / 2;
+        /* too deep: cap the lengths, then lengthen the cheapest codes until the code fits and
+           shorten the commonest ones while it still fits */
+        uint32_t full = 1u << limit, kraft = 0;
+        for (int i = 0; i < used; i++) {
+            if (len[sym[i]] > limit) len[sym[i]] = (uint8_t)limit;
+            kraft += full >> len[sym[i]];
+        }
+        while (kraft > full) {
+            int best = -1;
+            for (int i = 0; i < used; i++)
+                if (len[sym[i]] < limit && (best < 0 || len[sym[i]] > len[sym[best]])) best = i;
+            kraft -= full >> (len[sym[best]] + 1);
+            len[sym[best]]++;
+        }
+        for (int i = used - 1; i >= 0; i--)
+            while (len[sym[i]] > 1 && kraft + (full >> len[sym[i]]) <= full) kraft += full >> len[sym[i]], len[sym[i]]--;
+        return;
     }
 }
 
