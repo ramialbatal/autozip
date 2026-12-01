@@ -103,3 +103,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.808296	5.193	6.120	6.112	1.82	3.11	2.91	keep	max: nice 128 (was 258) so matches of 128+ bytes are taken whole, with chain 280 (was 240) using the time saved
 2026-12-01	5.798203	5.193	6.120	6.082	1.83	3.12	3.19	discard	max: six optimal-parse passes (was 4) with nice 128 having freed time room
 2026-12-01	5.807334	5.193	6.120	6.109	1.86	3.12	3.13	discard	max: chain 480 (was 280) for lazy start and optimal parse search, using the time nice 128 freed
+2026-12-01	5.829532	5.214	6.162	6.113	1.80	3.09	3.02	keep	optimal parse prices: average of the entropy price and the block's real Huffman code length, all levels
