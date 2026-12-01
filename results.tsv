@@ -88,3 +88,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.556863	4.788	5.816	6.067	1.77	2.86	4.60	keep	max only: after splitting, slide each block boundary by shrinking steps (128 to 16 tokens) while the estimated cost of the two blocks falls; retried now that max has time room
 2026-12-01	5.575448	4.788	5.871	6.067	1.77	2.78	4.63	keep	normal: also slide each block boundary by shrinking steps (128 to 16 tokens) while the estimated cost of the two blocks falls (was max only)
 2026-12-01	5.575398	4.788	5.871	6.067	1.75	2.85	4.59	discard	max: good 64 (was 32) so the lazy chain walk is cut to a quarter less often
+2026-12-01	5.600625	4.863	5.871	6.067	1.74	2.82	4.64	keep	fast: also slide each block boundary by shrinking steps while the estimated cost of the two blocks falls (was normal and max only)

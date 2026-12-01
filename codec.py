@@ -343,7 +343,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
 }
 
 #define CHUNK 256
-static int slide;   /* set at max: also slide the block boundaries */
+static int slide;   /* also slide the block boundaries */
 /* Cut the tokens into chunks and grow a block by a chunk while that is cheaper than a block of its own.
    Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead).
    Gives the block count, the token index where each block starts (and the end), and each block's symbol counts. */
@@ -595,7 +595,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
     for (int c = 0; c < 29; c++)
         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
 
-    slide = passes > 1;
+    slide = 1;
     Token *all = e.tok;
     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
     for (size_t i = 0; i < n;) {
