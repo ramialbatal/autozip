@@ -133,3 +133,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.874062	5.248	6.167	6.207	1.87	3.22	4.94	keep	header code lengths: an 11th variant keeps the counts but caps literal and distance code lengths at 10 bits, all levels
 2026-12-01	5.888353	5.291	6.167	6.207	1.83	3.24	5.05	keep	fast: 3-byte matches in the lazy start parse allowed up to 8192 away (was 6144; normal and max keep 6144, where 8192 lost)
 2026-12-01	5.890821	5.291	6.167	6.214	1.92	3.16	5.41	keep	max: the re-priced second last pass searches with chain 840 (3x, was 2x), finding more matches the first search cut off
+2026-12-01	5.891558	5.291	6.167	6.217	1.79	3.17	5.60	keep	max: the re-priced second last pass searches with chain 1120 (4x, was 3x), finding more matches the first search cut off
