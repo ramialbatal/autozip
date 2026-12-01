@@ -339,7 +339,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
 }
 
 #define CHUNK 256
-static int mix = 16, again;   /* entropy share of a price, in 1/32 bit; a second last pass */
+static int mix = 16, again;   /* entropy share of a price, 1/32 bit; second last pass */
 /* Grow a block by a chunk while that is cheaper than a block of its own, merge neighbours while one block is
    cheaper than two, then slide the boundaries. Gives the block count, each block's start token (and the end) and counts. */
 static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], uint32_t (*dc)[30]) {
@@ -601,6 +601,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
 
     fixed = second > 1;
+    if (second > 2) mix = 18;
     Token *all = e.tok;
     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
     for (size_t i = 0; i < n;) {
