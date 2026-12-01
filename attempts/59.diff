@@ -1,0 +1,98 @@
+diff --git a/codec.py b/codec.py
+index 319280a..5ca38fe 100644
+--- a/codec.py
++++ b/codec.py
+@@ -65,7 +65,7 @@ static int dcode(int d) {   /* the distance code: two codes per power of two */
+ 
+ /* Huffman code lengths of at most limit bits: merge the two rarest symbols until one tree is left.
+    Ties go by symbol, so the same counts always give the same code. If the tree is too deep,
+-   halve the counts and build it again. */
++   cap the lengths and repair the Kraft sum. */
+ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
+     uint32_t c[288], w[576];
+     int sym[288], parent[576], depth[576], used = 0;
+@@ -79,45 +79,46 @@ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
+         len[used && sym[0] == 0 ? 1 : 0] = 1;
+         return;
+     }
+-    for (;;) {
+-        for (int i = 1; i < used; i++)   /* by count, then by symbol */
+-            for (int j = i; j > 0 && (c[sym[j - 1]] > c[sym[j]] || (c[sym[j - 1]] == c[sym[j]] && sym[j - 1] > sym[j])); j--) {
+-                int t = sym[j]; sym[j] = sym[j - 1]; sym[j - 1] = t;
+-            }
+-        for (int i = 0; i < used; i++) w[i] = c[sym[i]];
+-        int a = 0, b = used, nodes = used;   /* the next leaf and the next merged node, both in rising order */
+-        while (nodes < 2 * used - 1) {
+-            int x[2];
+-            for (int k = 0; k < 2; k++) x[k] = a < used && (b >= nodes || w[a] <= w[b]) ? a++ : b++;
+-            w[nodes] = w[x[0]] + w[x[1]];
+-            parent[x[0]] = parent[x[1]] = nodes++;
+-        }
+-        int longest = 0;
+-        depth[nodes - 1] = 0;
+-        for (int i = nodes - 2; i >= 0; i--) depth[i] = depth[parent[i]] + 1;
+-        for (int i = 0; i < used; i++) {
+-            len[sym[i]] = (uint8_t)depth[i];
+-            if (depth[i] > longest) longest = depth[i];
+-        }
+-        if (longest <= limit) return;
+-        /* too deep: cap the lengths, then lengthen the cheapest codes until the code fits and
+-           shorten the commonest ones while it still fits */
+-        uint32_t full = 1u << limit, kraft = 0;
+-        for (int i = 0; i < used; i++) {
+-            if (len[sym[i]] > limit) len[sym[i]] = (uint8_t)limit;
+-            kraft += full >> len[sym[i]];
+-        }
+-        while (kraft > full) {
+-            int best = -1;
+-            for (int i = 0; i < used; i++)
+-                if (len[sym[i]] < limit && (best < 0 || len[sym[i]] > len[sym[best]])) best = i;
+-            kraft -= full >> (len[sym[best]] + 1);
+-            len[sym[best]]++;
+-        }
+-        for (int i = used - 1; i >= 0; i--)
+-            while (len[sym[i]] > 1 && kraft + (full >> len[sym[i]]) <= full) kraft += full >> len[sym[i]], len[sym[i]]--;
+-        return;
++    uint64_t key[288];   /* count, then symbol, in one number */
++    for (int i = 0; i < used; i++) key[i] = (uint64_t)c[sym[i]] << 9 | (uint64_t)sym[i];
++    for (int i = 1; i < used; i++) {
++        uint64_t k = key[i];
++        int j = i;
++        for (; j > 0 && key[j - 1] > k; j--) key[j] = key[j - 1];
++        key[j] = k;
++    }
++    for (int i = 0; i < used; i++) { sym[i] = (int)(key[i] & 511); w[i] = c[sym[i]]; }
++    int a = 0, b = used, nodes = used;   /* the next leaf and the next merged node, both in rising order */
++    while (nodes < 2 * used - 1) {
++        int x[2];
++        for (int k = 0; k < 2; k++) x[k] = a < used && (b >= nodes || w[a] <= w[b]) ? a++ : b++;
++        w[nodes] = w[x[0]] + w[x[1]];
++        parent[x[0]] = parent[x[1]] = nodes++;
++    }
++    int longest = 0;
++    depth[nodes - 1] = 0;
++    for (int i = nodes - 2; i >= 0; i--) depth[i] = depth[parent[i]] + 1;
++    for (int i = 0; i < used; i++) {
++        len[sym[i]] = (uint8_t)depth[i];
++        if (depth[i] > longest) longest = depth[i];
++    }
++    if (longest <= limit) return;
++    /* too deep: cap the lengths, then lengthen the cheapest codes until the code fits and
++       shorten the commonest ones while it still fits */
++    uint32_t full = 1u << limit, kraft = 0;
++    for (int i = 0; i < used; i++) {
++        if (len[sym[i]] > limit) len[sym[i]] = (uint8_t)limit;
++        kraft += full >> len[sym[i]];
++    }
++    while (kraft > full) {
++        int best = -1;
++        for (int i = 0; i < used; i++)
++            if (len[sym[i]] < limit && (best < 0 || len[sym[i]] > len[sym[best]])) best = i;
++        kraft -= full >> (len[sym[best]] + 1);
++        len[sym[best]]++;
+     }
++    for (int i = used - 1; i >= 0; i--)
++        while (len[sym[i]] > 1 && kraft + (full >> len[sym[i]]) <= full) kraft += full >> len[sym[i]], len[sym[i]]--;
+ }
+ 
+ static void codes(const uint8_t *len, int n, uint16_t *code) {   /* canonical codes (RFC 1951 3.2.2), bit-reversed */
