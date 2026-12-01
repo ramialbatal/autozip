@@ -43,3 +43,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	4.733118	4.172	4.175	5.852	1.80	3.16	5.28	discard	optimal parse: price each whole-file pass from its counts plus the previous pass's counts (blend), all levels with 2+ passes
 2026-12-01	4.897031	4.172	4.659	5.859	1.83	1.88	5.25	keep	normal: nice 32 (take 32+ byte matches whole, skip searching inside) and chain 24 (was 258 and 16)
 2026-12-01	5.113916	4.172	5.310	5.859	1.81	2.16	5.45	keep	normal: chain 64 (was 24) for lazy start and optimal parse search
+2026-12-01	5.171706	4.172	5.483	5.859	1.83	2.49	5.30	keep	normal: chain 128 (was 64) for lazy start and optimal parse search
