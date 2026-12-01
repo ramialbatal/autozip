@@ -65,3 +65,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.290030	4.219	5.692	5.959	1.84	3.12	5.26	discard	optimal parse: on equal price prefer the later-found step (<= instead of <) when relaxing match lengths, all levels
 2026-12-01	3.689189	2.760	4.025	4.283	1.88	3.08	5.14	discard	optimal parse: drop 3-byte matches farther than 4096 from the shortest path, as the lazy parse does (all levels)
 2026-12-01	5.124375	4.053	5.523	5.797	1.83	3.17	5.18	discard	block split cost: 3 bits per used symbol for the header estimate (was 4; 6 was tried), all levels
+2026-12-01	5.294312	4.250	5.659	5.975	1.77	3.04	5.20	discard	max: last optimal-parse pass counts the end-of-block symbol in each block's own prices (was only in whole-file pricing)
