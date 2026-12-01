@@ -157,3 +157,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01					2.04			fail	max: re-priced pass run twice (entropy share 8/32 then 12/32, chain 3x each), each kept if the estimated cost falls; 3 base passes (was 4)
 2026-12-01	5.992951	5.520	6.210	6.249	1.97	3.17	5.72	fail	block split cost: a block is priced as the smaller of its dynamic estimate and the fixed code, all levels
 2026-12-01	5.970928	5.483	6.210	6.219	2.00	3.21	5.56	keep	normal: block split cost is the smaller of the dynamic estimate and the fixed code (was all levels and failed on max time; now normal only)
+2026-12-01	5.980676	5.513	6.210	6.219	1.94	3.14	5.73	fail	fast: block split cost is the smaller of the dynamic estimate and the fixed code (second=2, as normal has), with chain 88 (was 96) to pay for it
