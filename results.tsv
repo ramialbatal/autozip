@@ -165,3 +165,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01					2.01			fail	fast: good 6 (was 8), chain 96 kept; cuts the lazy chain walk sooner after a 6-byte match
 2026-12-01	5.962482	5.453	6.210	6.225	1.97	3.23	5.65	discard	fast: block split cost is the smaller of the dynamic estimate and the fixed code (second=2) with chain 80 (was 96); chain 88 failed on time
 2026-12-01	5.969909	5.483	6.210	6.216	1.97	3.17	5.60	discard	max: re-priced second last pass weighs entropy 5/32 (was 6/32) against real code length
+2026-12-01	5.971424	5.483	6.209	6.222	1.94	3.19	5.66	discard	normal/max: far length-3 match cutoff 5120 (was 6144) in the lazy start parse
