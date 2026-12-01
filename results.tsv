@@ -155,3 +155,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.964381	5.492	6.182	6.219	1.98	3.25	5.71	fail	fast: nice 64 (was 56) so matches of 56 to 63 bytes are still searched inside
 2026-12-01	5.960968	5.483	6.183	6.217	1.94	3.10	5.69	discard	optimal parse prices: literals and lengths unused by the previous pass priced at 8 bits (was 9), all levels
 2026-12-01					2.04			fail	max: re-priced pass run twice (entropy share 8/32 then 12/32, chain 3x each), each kept if the estimated cost falls; 3 base passes (was 4)
+2026-12-01	5.992951	5.520	6.210	6.249	1.97	3.17	5.72	fail	block split cost: a block is priced as the smaller of its dynamic estimate and the fixed code, all levels

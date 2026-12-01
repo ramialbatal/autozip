@@ -1,0 +1,94 @@
+diff --git a/codec.py b/codec.py
+index 3876cd6..bed2fc8 100644
+--- a/codec.py
++++ b/codec.py
+@@ -200,7 +200,7 @@ static uint64_t bits(const uint32_t *lf, const uint32_t *df, const uint8_t *ll,
+ static void write_block(Enc *e, int final) {
+     uint32_t lf[288] = {0}, df[30] = {0};
+     uint8_t ll[288] = {0}, dl[30], fl[288], fd[30];
+-    size_t room = e->done - e->start + 1;   /* private copies: literals outgrow matches */
++    size_t room = e->done - e->start + 1;
+     Token *mine = malloc(sizeof(Token) * room), *old = malloc(sizeof(Token) * room);
+     if (mine && old) { memcpy(mine, e->tok, sizeof(Token) * e->nt); e->tok = mine; } else { free(mine); free(old); mine = old = 0; }
+     for (int round = 0; round < 5; round++) {
+@@ -318,12 +318,16 @@ static void emit(Enc *e, int len, int dist) {
+ /* Estimated bits of one dynamic block with these symbol counts: codes, extra bits, and about 4 bits per used symbol. */
+ static uint64_t cost(const uint32_t *lf, const uint32_t *df) {
+     uint8_t ll[288], dl[30];
+-    uint64_t bits = 17;
++    uint64_t bits = 17, fix = 3;
+     lengths(lf, 286, 15, ll);
+     lengths(df, 30, 15, dl);
+-    for (int s = 0; s < 286; s++) bits += (uint64_t)lf[s] * (ll[s] + (s > 256 ? LEXT[s - 257] : 0)) + 4 * (lf[s] > 0);
+-    for (int d = 0; d < 30; d++) bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + 4 * (df[d] > 0);
+-    return bits;
++    for (int s = 0; s < 286; s++) {
++        uint64_t x = lf[s] * (s > 256 ? LEXT[s - 257] : 0) + 0ull;
++        bits += lf[s] * ll[s] + x + 4 * (lf[s] > 0);
++        fix += lf[s] * (s < 144 || s > 279 ? 8 : s < 256 ? 9 : 7) + x;
++    }
++    for (int d = 0; d < 30; d++) bits += df[d] * (dl[d] + DEXT[d]) + 4 * (df[d] > 0ull), fix += df[d] * (5 + DEXT[d]);
++    return bits < fix ? bits : fix;
+ }
+ 
+ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *df) {
+@@ -335,7 +339,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
+ 
+ #define CHUNK 256
+ static int mix = 16, again;   /* the entropy share of a price in 1/32 bit; a second last pass */
+-static int slide;   /* also slide the block boundaries */
++static int slide;
+ /* Grow a block by a chunk while that is cheaper than a block of its own, merge neighbours while one block is
+    cheaper than two, then slide the boundaries. Gives the block count, each block's start token (and the end) and counts. */
+ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], uint32_t (*dc)[30]) {
+@@ -459,7 +463,7 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+     int best = 0, most = e->n - i < MAXLEN ? (int)(e->n - i) : MAXLEN;
+     for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && chain-- > 0; c = e->prev[c & (WSIZE - 1)]) {
+         const uint8_t *b = e->in + c;
+-        if (b[best] != a[best]) continue;   /* cannot be longer than the best so far */
++        if (b[best] != a[best]) continue;
+         int len = common(a, b, most);
+         if (len > best) {
+             best = len;
+@@ -531,7 +535,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+                 blk++;
+                 lit = pr[blk].lit; lc = pr[blk].lc; dc = pr[blk].dc;
+             }
+-            if (base == 0xffffffffu) { off[i] = used; off[i + 1] = used; continue; }   /* jumped over in pass 0 */
++            if (base == 0xffffffffu) { off[i] = used; off[i + 1] = used; continue; }
+             if (base + lit[e->in[i]] < best[i + 1]) { best[i + 1] = base + lit[e->in[i]]; pl[i + 1] = 1; pd[i + 1] = 0; }
+             if (pass) {
+                 int l = MINLEN;
+@@ -549,7 +553,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             uint16_t md[MAXLEN + 2];
+             for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && left-- > 0; c = e->prev[c & (WSIZE - 1)]) {
+                 const uint8_t *b = e->in + c;
+-                if (top >= MINLEN && b[top] != a[top]) continue;   /* cannot give a longer length */
++                if (top >= MINLEN && b[top] != a[top]) continue;
+                 int len = common(a, b, most);
+                 for (; top < len; top++) md[top + 1] = (uint16_t)(i - c);
+                 if (len == most) break;
+@@ -568,7 +572,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             }
+             off[i + 1] = used;
+             insert(e, i);
+-            if (top >= nice && nice < MAXLEN) {   /* a long match: take it whole, do not search inside */
++            if (top >= nice && nice < MAXLEN) {
+                 for (int j = 1; j < top; j++) { off[i + j] = off[i + j + 1] = used; insert(e, i + j); }
+                 i += top - 1;
+             }
+@@ -598,12 +602,12 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+ 
+     slide = 1;
+     Token *all = e.tok;
+-    int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
++    int have = 0, prev_len = 0, prev_dist = 0;
+     for (size_t i = 0; i < n;) {
+         int dist = 0, len = 0;
+         if (!have || prev_len < lazy) len = find(&e, i, have && prev_len >= good ? chain / 4 : chain, nice, &dist);
+         else insert(&e, i);
+-        if (len == MINLEN && dist > (passes > 1 ? 6144 : 8192)) len = 0;   /* a short, far match costs more bits than it saves */
++        if (len == MINLEN && dist > (passes > 1 ? 6144 : 8192)) len = 0;
+         if (have && prev_len >= MINLEN && len <= prev_len) {   /* the match at i - 1 is at least as long: send it */
+             emit(&e, prev_len, prev_dist);
+             for (size_t j = i + 1; j < i - 1 + prev_len; j++) insert(&e, j);
