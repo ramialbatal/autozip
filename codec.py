@@ -18,7 +18,7 @@ import tempfile
 # previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
 # the search, and at most `chain` earlier positions are tried.
 LEVELS = {
-    'fast': (32, 258, 258, 4096, 0),
+    'fast': (8, 258, 32, 8, 1),
     'normal': (32, 258, 258, 16, 2),
     'max': (32, 258, 258, 128, 4),
 }
@@ -341,7 +341,7 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
 
 /* Optimal parse: price every literal and match with the code lengths of the previous parse, find the cheapest
    path through the data (nearest distance for each length), and repeat with the new parse's lengths. */
-static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passes) {
     size_t n = e->n;
     uint32_t *best = malloc(sizeof(uint32_t) * (n + 1));
     uint16_t *pl = malloc(2 * (n + 1)), *pd = malloc(2 * (n + 1));
@@ -366,6 +366,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
         best[0] = 0;
         for (size_t i = 0; i < n; i++) {
             uint32_t base = best[i];
+            if (base == 0xffffffffu) { off[i] = used; off[i + 1] = used; continue; }   /* jumped over in pass 0 */
             if (base + lit[e->in[i]] < best[i + 1]) { best[i + 1] = base + lit[e->in[i]]; pl[i + 1] = 1; pd[i + 1] = 0; }
             if (pass) {
                 int l = MINLEN;
@@ -403,6 +404,10 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
             }
             off[i + 1] = used;
             insert(e, i);
+            if (top >= nice && nice < MAXLEN) {   /* a long match: take it whole and do not search inside it */
+                for (int j = 1; j < top; j++) { off[i + j] = off[i + j + 1] = used; insert(e, i + j); }
+                i += top - 1;
+            }
         }
         int k = 0;
         for (size_t i = n; i > 0; i -= pl[i]) res[k++] = (Token){pl[i], pd[i]};
@@ -446,7 +451,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         }
     }
     if (have) emit(&e, in[n - 1], 0);
-    if (passes) e.nt = optimal(&e, all, e.nt, chain < 128 ? chain : 128, passes);
+    if (passes) e.nt = optimal(&e, all, e.nt, chain < 128 ? chain : 128, nice, passes);
     write_all(&e, all, e.nt);
     align(&e.w);
     free(e.head); free(e.prev); free(all);
