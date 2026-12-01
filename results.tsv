@@ -110,3 +110,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.822177	5.212	6.122	6.133	1.78	3.18	2.89	discard	optimal parse prices: weight 3/8 entropy and 5/8 real Huffman code length (was half and half), all levels
 2026-12-01	5.840686	5.213	6.164	6.145	1.78	3.12	2.85	discard	max: good 258 (was 32) so the lazy chain walk is never cut, using the time room at max
 2026-12-01	5.840871	5.216	6.161	6.146	1.81	3.09	3.00	keep	block boundary slide: shrinking steps go down to 1 token (was 4), all levels
+2026-12-01	5.829072	5.204	6.147	6.137	1.86	3.04	2.92	discard	optimal parse prices: distance codes priced by their real Huffman code length alone (literals and lengths keep the entropy blend), all levels
