@@ -211,3 +211,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.990203	5.509	6.195	6.267	1.88	3.26	5.36	keep	normal and max only: write_block cleanup trims a match's last byte into a literal when cheaper under the block's code (fast skips it, where the all-levels try failed on time)
 2026-12-01	5.976280	5.509	6.195	6.225	1.85	3.26	5.35	discard	max: optimal parse distance prices weigh entropy 16/32 (was 8/32), as normal does
 2026-12-01	5.990225	5.509	6.195	6.267	1.95	3.17	5.40	keep	normal and max: write_block cleanup also trims a match's first byte into a literal when cheaper under the block's code
+2026-12-01	5.949737	5.431	6.195	6.223	2.00	2.96	5.24	discard	optimal parse pass 0: on a price tie a match replaces the earlier path (<= not <), as the cached-match passes do, all levels
