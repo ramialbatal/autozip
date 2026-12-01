@@ -34,3 +34,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	4.535670	3.406	4.344	5.856	1.76	3.13	5.42	keep	max: last optimal-parse pass prices each block (as split from the previous parse) with its own symbol counts, not the whole file's
 2026-12-01					1.61	3.58		fail	normal: last optimal-parse pass also prices each block with its own symbol counts (was max only)
 2026-12-01	4.536263	3.407	4.345	5.857	1.67	3.12	5.40	keep	dynamic header: also try code lengths built from counts rounded down and up to a power of two (not only nearest), keep the smallest block, all levels
+2026-12-01					1.70	3.63		fail	normal: three optimal-parse passes (was 2); the extra pass reads cached matches
