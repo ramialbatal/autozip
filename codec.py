@@ -240,12 +240,12 @@ static void write_block(Enc *e, int final) {
     uint64_t body = 0;
     for (int s = 0; s < 286; s++) body += (uint64_t)lf[s] * ll[s];
     for (int d = 0; d < 30; d++) body += (uint64_t)df[d] * dl[d];
-    for (int v = 0; v < 3; v++) {   /* round each log2 up, down or to the nearest */
+    for (int v = 0; v < 5; v++) {   /* round each log2 up, down or to the nearest, or between */
         uint32_t sl[288] = {0}, sd[30] = {0};
         uint8_t ll2[288] = {0}, dl2[30];
         uint8_t rs2[318], rx2[318], cl2[19];
         int hl2, hd2, hc2, nr2;
-        double bias = v == 0 ? 0.5 : v == 1 ? 0.0 : 1.0;
+        double bias = v == 0 ? 0.5 : v == 1 ? 0.0 : v == 2 ? 1.0 : v == 3 ? 0.25 : 0.75;
         for (int s = 0; s < 286; s++) sl[s] = lf[s] ? 1u << (int)(log2(lf[s]) + bias) : 0;
         for (int d = 0; d < 30; d++) sd[d] = df[d] ? 1u << (int)(log2(df[d]) + bias) : 0;
         lengths(sl, 286, 15, ll2);

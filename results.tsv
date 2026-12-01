@@ -48,3 +48,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.155532	4.172	5.561	5.734	1.82	2.70	3.32	discard	max: nice 32 (take 32+ byte matches whole, skip searching inside) and chain 256 (was 258 and 128)
 2026-12-01	5.201238	4.172	5.572	5.859	1.80	3.08	5.32	keep	normal: chain 512 (was 256) for lazy start and optimal parse search (optimal cap raised to 512)
 2026-12-01	5.200943	4.172	5.576	5.855	1.82	2.93	5.07	discard	normal/max: the lazy start parse that prices optimal pass 1 searches at most 64 positions (was the full chain), saving time
+2026-12-01	5.202449	4.174	5.573	5.860	1.84	3.21	5.45	keep	dynamic header: also try power-of-two rounded counts with biases 0.25 and 0.75 (5 variants, was 3), all levels
