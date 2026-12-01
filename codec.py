@@ -19,7 +19,7 @@ import tempfile
 # the search, and at most `chain` earlier positions are tried.
 LEVELS = {
     'fast': (8, 258, 32, 80, 1),
-    'normal': (32, 258, 64, 448, 3),
+    'normal': (32, 258, 64, 448, 4),
     'max': (32, 258, 258, 240, 4),
 }
 
