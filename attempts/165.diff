@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index 756784d..c6d4f00 100644
+--- a/codec.py
++++ b/codec.py
+@@ -11,7 +11,7 @@ import tempfile
+ # Per level: (good, lazy, nice, chain, passes, second): zlib's settings, the optimal-parse passes, and
+ # second: bit 0 adds a re-priced last pass, bit 1 prices split blocks as fixed too.
+ LEVELS = {
+-    'fast': (8, 24, 56, 96, 1, 0),
++    'fast': (6, 24, 56, 96, 1, 0),
+     'normal': (32, 258, 64, 448, 4, 2),
+     'max': (32, 258, 128, 280, 4, 1),
+ }
