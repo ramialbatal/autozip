@@ -230,3 +230,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.987495	5.509	6.207	6.246	1.94	2.95	5.08	discard	optimal parse: an unused literal or length symbol is priced 8 bits (was 9), all levels
 2026-12-01	5.990861	5.509	6.196	6.267	1.88	3.24	5.21	keep	header variant 14: also give each unused distance code between two used ones count 1 (was literals only), all levels
 2026-12-01	5.990893	5.509	6.196	6.267	2.07	2.98	5.30	fail	header code lengths: a 15th variant builds the codes from square-rooted counts (flatter, in proportion), all levels
+2026-12-01	5.990861	5.509	6.196	6.267	1.85	3.12	5.20	discard	normal and max: write_block cleanup turns whole matches of up to 24 bytes (was 12) into literals when cheaper under the block's code

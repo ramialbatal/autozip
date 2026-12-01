@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index a835d30..f5a6253 100644
+--- a/codec.py
++++ b/codec.py
+@@ -219,7 +219,7 @@ static void write_block(Enc *e, int final) {
+         memcpy(old, mine, sizeof(Token) * e->nt);
+         for (int i = 0, n = e->nt; i < n; i++) {
+             Token t = old[i];
+-            int c = t.dist ? e->lcode[t.len] : 0, d = t.dist ? dcode(t.dist) : 0, lits = 0, ok = t.dist && t.len <= (trim ? 12 : 7);
++            int c = t.dist ? e->lcode[t.len] : 0, d = t.dist ? dcode(t.dist) : 0, lits = 0, ok = t.dist && t.len <= (trim ? 24 : 7);
+             for (int k = 0; ok && k < t.len; k++) {
+                 lits += ll[e->in[at + k]];
+                 ok = ll[e->in[at + k]] > 0;
