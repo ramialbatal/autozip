@@ -224,20 +224,21 @@ static void write_block(Enc *e, int final) {
     uint64_t body = 0;
     for (int s = 0; s < 286; s++) body += (uint64_t)lf[s] * ll[s];
     for (int d = 0; d < 30; d++) body += (uint64_t)df[d] * dl[d];
-    {
+    for (int v = 0; v < 3; v++) {   /* round each log2 up, down or to the nearest */
         uint32_t sl[288] = {0}, sd[30] = {0};
         uint8_t ll2[288] = {0}, dl2[30];
         uint8_t rs2[318], rx2[318], cl2[19];
         int hl2, hd2, hc2, nr2;
-        for (int s = 0; s < 286; s++) sl[s] = lf[s] ? 1u << (int)(log2(lf[s]) + 0.5) : 0;
-        for (int d = 0; d < 30; d++) sd[d] = df[d] ? 1u << (int)(log2(df[d]) + 0.5) : 0;
+        double bias = v == 0 ? 0.5 : v == 1 ? 0.0 : 1.0;
+        for (int s = 0; s < 286; s++) sl[s] = lf[s] ? 1u << (int)(log2(lf[s]) + bias) : 0;
+        for (int d = 0; d < 30; d++) sd[d] = df[d] ? 1u << (int)(log2(df[d]) + bias) : 0;
         lengths(sl, 286, 15, ll2);
         lengths(sd, 30, 15, dl2);
         uint64_t h2 = header(ll2, dl2, &hl2, &hd2, &hc2, &nr2, rs2, rx2, cl2), b2 = 0;
         for (int s = 0; s < 286; s++) b2 += (uint64_t)lf[s] * ll2[s];
         for (int d = 0; d < 30; d++) b2 += (uint64_t)df[d] * dl2[d];
         if (h2 + b2 < hbits + body) {
-            hbits = h2; hlit = hl2; hdist = hd2; hclen = hc2; nr = nr2;
+            hbits = h2; body = b2; hlit = hl2; hdist = hd2; hclen = hc2; nr = nr2;
             memcpy(ll, ll2, sizeof ll); memcpy(dl, dl2, sizeof dl);
             memcpy(rs, rs2, sizeof rs); memcpy(rx, rx2, sizeof rx); memcpy(cl, cl2, sizeof cl);
         }
