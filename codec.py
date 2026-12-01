@@ -188,7 +188,6 @@ static uint64_t header(const uint8_t *ll, const uint8_t *dl, int *phlit, int *ph
     return hbits;
 }
 
-
 /* Bits of a block's symbols under these code lengths, extra bits not counted. */
 static uint64_t bits(const uint32_t *lf, const uint32_t *df, const uint8_t *ll, const uint8_t *dl) {
     uint64_t b = 0;
@@ -201,7 +200,7 @@ static uint64_t bits(const uint32_t *lf, const uint32_t *df, const uint8_t *ll, 
 static void write_block(Enc *e, int final) {
     uint32_t lf[288] = {0}, df[30] = {0};
     uint8_t ll[288] = {0}, dl[30], fl[288], fd[30];
-    size_t room = e->done - e->start + 1;   /* private copies: literals can outgrow the matches */
+    size_t room = e->done - e->start + 1;   /* private copies: literals outgrow matches */
     Token *mine = malloc(sizeof(Token) * room), *old = malloc(sizeof(Token) * room);
     if (mine && old) { memcpy(mine, e->tok, sizeof(Token) * e->nt); e->tok = mine; } else { free(mine); free(old); mine = old = 0; }
     for (int round = 0; round < 5; round++) {
@@ -243,15 +242,17 @@ static void write_block(Enc *e, int final) {
     uint64_t body = bits(lf, df, ll, dl);
     uint32_t tot = 0;
     for (int s = 0; s < 286; s++) tot += lf[s];
-    for (int part = 0; part < 3; part++) for (int v = 0; v < 8; v++) {   /* round each log2 up, down or to the nearest, or between */
+    for (int part = 0; part < 3; part++) for (int v = 0; v < 10; v++) {   /* log2 rounded 5 ways, or flattened */
         uint32_t sl[288] = {0}, sd[30] = {0};
         uint8_t ll2[288] = {0}, dl2[30], rs2[318], rx2[318], cl2[19];
         int hl2, hd2, hc2, nr2;
         double bias = v == 0 ? 0.5 : v == 1 ? 0.0 : v == 2 ? 1.0 : v == 3 ? 0.25 : 0.75;
-        for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? 0 : v > 4 ? lf[s] + tot / (v == 5 ? 256 : v == 6 ? 64 : 16) : 1u << (int)(log2(lf[s]) + bias);
-        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? 0 : v > 4 ? df[d] + tot / (v == 5 ? 256 : v == 6 ? 64 : 16) : 1u << (int)(log2(df[d]) + bias);
-        if (part == 1) memcpy(ll2, ll, 286); else lengths(sl, 286, 15, ll2);
-        if (part == 2) memcpy(dl2, dl, 30); else lengths(sd, 30, 15, dl2);
+        uint32_t flat = v == 5 ? 256 : v == 6 ? 64 : v == 7 ? 16 : 1u << 31;   /* v 8, 9: plain counts, lengths capped at 13, 11 */
+        int cap = v > 7 ? 29 - 2 * v : 15;
+        for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? 0 : v > 4 ? lf[s] + tot / flat : 1u << (int)(log2(lf[s]) + bias);
+        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? 0 : v > 4 ? df[d] + tot / flat : 1u << (int)(log2(df[d]) + bias);
+        if (part == 1) memcpy(ll2, ll, 286); else lengths(sl, 286, cap, ll2);
+        if (part == 2) memcpy(dl2, dl, 30); else lengths(sd, 30, cap, dl2);
         if (!memcmp(ll2, ll, 286) && !memcmp(dl2, dl, 30)) continue;
         uint64_t h2 = header(ll2, dl2, &hl2, &hd2, &hc2, &nr2, rs2, rx2, cl2), b2 = bits(lf, df, ll2, dl2);
         if (h2 + b2 < hbits + body) {
@@ -469,7 +470,6 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
     insert(e, i);
     return best >= MINLEN ? best : 0;
 }
-
 
 /* Optimal parse: price symbols from the previous parse, find the cheapest path (nearest distance per length), repeat. */
 #define BAIL { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
