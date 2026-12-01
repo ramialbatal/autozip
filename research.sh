@@ -82,7 +82,7 @@ for round in $(seq "$rounds"); do
   # A reverted change is kept as a diff, so later rounds can see why it lost and fix or grow it.
   # It is named by its row's line in results.tsv. No code, no change or an oversized codec.py means nothing to keep.
   if [ "$status" != keep ] && [ -s "$box/codec.py" ] && [ -s "$box/attempt.diff" ] \
-    && [ "$(wc -c < "$box/codec.py")" -le 32000 ]; then
+    && [ "$(wc -c < "$box/codec.py")" -le 64000 ]; then
     mkdir -p attempts
     cp "$box/attempt.diff" "attempts/$(wc -l < results.tsv | tr -d ' ').diff"
     git add attempts
