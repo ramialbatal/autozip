@@ -187,3 +187,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.986946	5.500	6.216	6.245	1.96	3.27	5.43	discard	optimal parse prices: literal/length symbols unused by the previous pass priced at 10 bits (was 9), all levels
 2026-12-01	5.953058	5.471	6.162	6.226	1.97	3.13	5.33	discard	block split cost: fixed part of a dynamic block's header estimate 40 bits (was 17, for the code-length code's 19 lengths), all levels
 2026-12-01					1.97			fail	block split: after the slide, merge neighbours again and slide again (2 rounds of merge then slide), all levels
+2026-12-01	5.984828	5.500	6.214	6.241	1.94	3.15	5.59	discard	max: good 24 (was 32) so the lazy start parse cuts the chain sooner after a 24-byte match, with chain 260 (was 250)
