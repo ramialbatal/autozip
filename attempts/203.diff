@@ -1,0 +1,25 @@
+diff --git a/codec.py b/codec.py
+index 8163d70..08e22db 100644
+--- a/codec.py
++++ b/codec.py
+@@ -174,12 +174,14 @@ static uint64_t header(const uint8_t *ll, const uint8_t *dl, int *phlit, int *ph
+         }
+         memset(cf, 0, sizeof cf);
+         for (int i = 0; i < nr; i++) cf[rs[i]]++;
+-        lengths(cf, 19, 7, cl);
+-        hclen = 19;
+-        while (hclen > 4 && !cl[ORDER[hclen - 1]]) hclen--;
+-        uint64_t h = 3 * hclen;
+-        for (int i = 0; i < nr; i++) h += cl[rs[i]] + (rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : rs[i] == 18 ? 7 : 0);
+-        if (h < hbits) { hbits = h; bnr = nr; bhclen = hclen; memcpy(brs, rs, nr); memcpy(brx, rx, nr); memcpy(bcl, cl, 19); }
++        for (int limit = 7; limit >= 5; limit -= 2) {   /* a shorter limit can cost fewer bits in all */
++            lengths(cf, 19, limit, cl);
++            hclen = 19;
++            while (hclen > 4 && !cl[ORDER[hclen - 1]]) hclen--;
++            uint64_t h = 3 * hclen;
++            for (int i = 0; i < nr; i++) h += cl[rs[i]] + (rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : rs[i] == 18 ? 7 : 0);
++            if (h < hbits) { hbits = h; bnr = nr; bhclen = hclen; memcpy(brs, rs, nr); memcpy(brx, rx, nr); memcpy(bcl, cl, 19); }
++        }
+     }
+     *phlit = hlit; *phdist = hdist; *phclen = bhclen; *pnr = bnr;
+     return hbits;
