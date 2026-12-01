@@ -1,0 +1,43 @@
+diff --git a/codec.py b/codec.py
+index 424669c..ebd7623 100644
+--- a/codec.py
++++ b/codec.py
+@@ -95,21 +95,25 @@ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
+             if (depth[i] > longest) longest = depth[i];
+         }
+         if (longest <= limit) return;
+-        /* too deep: cap the lengths, lengthen the cheapest codes until it fits, shorten the commonest while it fits */
+-        uint32_t full = 1u << limit, kraft = 0;
+-        for (int i = 0; i < used; i++) {
+-            if (len[sym[i]] > limit) len[sym[i]] = (uint8_t)limit;
+-            kraft += full >> len[sym[i]];
++        /* too deep: package-merge, the optimal code of at most limit bits. Level l holds the leaves and the pairs
++           packaged from level l+1, in rising weight; the first 2*used-2 items of level 1 say how often each symbol is used. */
++        uint64_t pw[16][576], qw[576];
++        int kind[16][576], np[16];
++        for (int l = limit; l >= 1; l--) {
++            int i = 0, j = 0, m = 0, below = l < limit ? np[l + 1] / 2 : 0;
++            while (i < used || j < below) {
++                if (j >= below || (i < used && w[i] <= pw[l + 1][2 * j] + pw[l + 1][2 * j + 1])) { qw[m] = w[i]; kind[l][m++] = i++; }
++                else { qw[m] = pw[l + 1][2 * j] + pw[l + 1][2 * j + 1]; kind[l][m++] = -1; j++; }
++            }
++            memcpy(pw[l], qw, sizeof(uint64_t) * m);
++            np[l] = m;
+         }
+-        while (kraft > full) {
+-            int best = -1;
+-            for (int i = 0; i < used; i++)
+-                if (len[sym[i]] < limit && (best < 0 || len[sym[i]] > len[sym[best]])) best = i;
+-            kraft -= full >> (len[sym[best]] + 1);
+-            len[sym[best]]++;
++        for (int i = 0; i < used; i++) len[sym[i]] = 0;
++        for (int l = 1, take = 2 * used - 2; l <= limit; l++) {
++            int pk = 0;
++            for (int i = 0; i < take; i++) { if (kind[l][i] < 0) pk++; else len[sym[kind[l][i]]]++; }
++            take = 2 * pk;
+         }
+-        for (int i = used - 1; i >= 0; i--)
+-            while (len[sym[i]] > 1 && kraft + (full >> len[sym[i]]) <= full) kraft += full >> len[sym[i]], len[sym[i]]--;
+         return;
+     }
+ }
