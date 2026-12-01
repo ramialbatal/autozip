@@ -1,0 +1,20 @@
+diff --git a/codec.py b/codec.py
+index ad683cd..02a5570 100644
+--- a/codec.py
++++ b/codec.py
+@@ -514,6 +514,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+                 int l = MINLEN;
+                 for (size_t k = off[i]; k < off[i + 1]; k++)
+                     for (; l <= hit[k].len; l++) {
++                        if (l == MINLEN && hit[k].dist > TOO_FAR) continue;   /* as in the lazy parse */
+                         uint32_t c = base + lc[l] + dc[dcode(hit[k].dist)];
+                         if (c < best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = hit[k].dist; }
+                     }
+@@ -534,6 +535,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             }
+             for (int l = MINLEN; l <= top; l++) {
+                 uint32_t c = base + lc[l] + dc[dcode(md[l])];
++                if (l == MINLEN && md[l] > TOO_FAR) c = 0xffffffffu;   /* as in the lazy parse */
+                 if (c < best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = md[l]; }
+                 if (l == top || md[l + 1] != md[l]) {
+                     if (used == room) {

@@ -63,3 +63,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.294312	4.250	5.659	5.975	1.81	3.24	5.14	keep	optimal parse prices in 1/32 bit (was 1/16) for finer entropy prices, all levels
 2026-12-01	5.280667	4.250	5.659	5.934	1.77	3.14	5.71	fail	max: 5 optimal-parse passes (was 4; 6 failed on time), cached matches keep passes cheap
 2026-12-01	5.290030	4.219	5.692	5.959	1.84	3.12	5.26	discard	optimal parse: on equal price prefer the later-found step (<= instead of <) when relaxing match lengths, all levels
+2026-12-01	3.689189	2.760	4.025	4.283	1.88	3.08	5.14	discard	optimal parse: drop 3-byte matches farther than 4096 from the shortest path, as the lazy parse does (all levels)
