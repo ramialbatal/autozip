@@ -177,3 +177,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.987133	5.500	6.214	6.247	1.95	3.22	5.53	keep	optimal parse prices: distance codes weigh entropy 8/32 (was 16/32) against real code length, at fast and max; normal unchanged
 2026-12-01	5.986054	5.500	6.211	6.247	1.96	3.22	5.44	discard	normal: distance prices weigh entropy 12/32 (was 16/32; fast and max use 8/32)
 2026-12-01	5.972285	5.472	6.214	6.231	1.99	3.16	5.58	discard	fast and max: distance prices weigh entropy 6/32 (was 8/32) against real code length; normal unchanged
+2026-12-01	5.991121	5.512	6.214	6.247	1.93	3.31	5.47	fail	fast: literal and length prices weigh entropy 20/32 (was 16/32) against real code length; normal and max unchanged
