@@ -174,3 +174,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.970186	5.484	6.189	6.238	1.90	3.26	5.48	discard	normal: nice 48 (was 64) with chain 480 (was 448), earlier stop inside long matches paying for a deeper chain
 2026-12-01	5.979820	5.484	6.214	6.241	2.03	3.15	5.44	fail	max: good 48 (was 32) so the lazy start parse cuts the chain later after a 48-byte match
 2026-12-01	5.979864	5.484	6.214	6.241	1.99	3.19	5.42	keep	max: optimal parse prices weigh entropy 18/32 (was 16/32) against real code length; fast and normal unchanged
+2026-12-01	5.987133	5.500	6.214	6.247	1.95	3.22	5.53	keep	optimal parse prices: distance codes weigh entropy 8/32 (was 16/32) against real code length, at fast and max; normal unchanged

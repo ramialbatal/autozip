@@ -339,7 +339,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
 }
 
 #define CHUNK 256
-static int mix = 16, again;   /* entropy share of a price, 1/32 bit; second last pass */
+static int mix = 16, dmix = 8, again;   /* entropy share of a price (literals, distances), 1/32 bit; second last pass */
 /* Grow a block by a chunk while that is cheaper than a block of its own, merge neighbours while one block is
    cheaper than two, then slide the boundaries. Gives the block count, each block's start token (and the end) and counts. */
 static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], uint32_t (*dc)[30]) {
@@ -482,12 +482,10 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
     uint32_t *best = malloc(sizeof(uint32_t) * (n + 1));
     uint16_t *pl = malloc(2 * (n + 1)), *pd = malloc(2 * (n + 1));
     Token *res = malloc(sizeof(Token) * (n + 1));
-    /* matches found in pass 0, read by later passes */
     size_t *off = malloc(sizeof(size_t) * (n + 2)), used = 0, room = 1 << 20;
     Token *hit = malloc(sizeof(Token) * room);
     if (!best || !pl || !pd || !res || !off || !hit) BAIL
     for (int pass = 0; pass < passes; pass++) {
-        /* the last pass of 4 or more prices each block with its own counts; the others price the whole file */
         int maxb = total / CHUNK + 1, nb = 1, *cut = malloc(sizeof(int) * (maxb + 1));
         uint32_t (*bl)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*bd)[30] = malloc(sizeof(uint32_t[30]) * maxb);
         size_t *edge = malloc(sizeof(size_t) * (maxb + 1));
@@ -517,7 +515,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
             lengths(bl[k], 286, 15, hl);
             lengths(bd[k], 30, 15, hd);
             for (int s = 0; s < 286; s++) lp[s] = bl[k][s] ? (uint32_t)(mix * log2(lsum / bl[k][s]) + (32 - mix) * hl[s] + 0.5) : 9 * 32;
-            for (int d = 0; d < 30; d++) dp[d] = bd[k][d] ? (uint32_t)(mix * log2(dsum / bd[k][d]) + (32 - mix) * hd[d] + 0.5) : 7 * 32;
+            for (int d = 0; d < 30; d++) dp[d] = bd[k][d] ? (uint32_t)(dmix * log2(dsum / bd[k][d]) + (32 - dmix) * hd[d] + 0.5) : 7 * 32;
             for (int s = 0; s < 256; s++) pr[k].lit[s] = lp[s];
             for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; pr[k].lc[l] = lp[257 + c] + 32 * LEXT[c]; }
             for (int d = 0; d < 30; d++) pr[k].dc[d] = dp[d] + 32 * DEXT[d];
@@ -602,6 +600,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
 
     fixed = second > 1;
     if (second > 2) mix = 18;
+    if (second == 2) dmix = 16;
     Token *all = e.tok;
     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
     for (size_t i = 0; i < n;) {
