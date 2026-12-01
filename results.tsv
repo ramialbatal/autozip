@@ -23,3 +23,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	4.197512	2.560	4.278	5.755	1.62	3.25	5.07	keep	fast: one optimal-parse pass with chain 8 that takes any match of 32+ bytes whole and skips searching inside it (lazy start chain 8, nice 32)
 2026-12-01	4.202886	2.564	4.284	5.761	1.63	3.22	4.92	keep	block split: after growing chunks, merge neighbouring blocks while one block is estimated cheaper than two
 2026-12-01	4.202886	2.564	4.284	5.761	1.64	3.18	5.16	discard	write_block: short-match-to-literal cleanup covers matches up to 8 bytes (was 6), all levels
+2026-12-01	4.437094	3.266	4.284	5.761	1.71	3.22	5.04	keep	fast: chain 12 (was 8) for lazy start and optimal parse search
