@@ -226,3 +226,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.990674	5.509	6.195	6.268	1.89	3.16	6.20	fail	max: after the re-priced pass, one perturbed pass (entropy mix 12/32, distance 14/32, chain/4) kept only if the estimated cost falls
 2026-12-01	5.990537	5.509	6.196	6.267	1.95	3.19	5.33	keep	header code lengths: a 14th variant gives each unused literal between two used ones count 1, so the header repeats lengths instead of breaking zero runs, all levels
 2026-12-01	5.982340	5.509	6.196	6.242	1.89	3.14	5.34	discard	max: distance prices weigh entropy 12/32 (was 8/32) in the optimal parse, normal keeps 16/32
+2026-12-01	5.990537	5.509	6.196	6.267	1.93	3.03	5.08	discard	normal and max: write_block cleanup also trims a match's last three or first three bytes into literals when cheaper under the block's code
