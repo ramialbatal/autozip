@@ -27,6 +27,7 @@ C_SOURCE = r"""
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 enum { WSIZE = 32768, HBITS = 15, MINLEN = 3, MAXLEN = 258, BLOCK = 16383, TOO_FAR = 4096 };
 
@@ -383,9 +384,16 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
         lf[256] = 1;
         lengths(lf, 286, 15, ll);
         lengths(df, 30, 15, dl);
-        for (int s = 0; s < 256; s++) lit[s] = ll[s] ? ll[s] : 13;   /* an unused symbol gets a high price */
-        for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; lc[l] = (ll[257 + c] ? ll[257 + c] : 13) + LEXT[c]; }
-        for (int d = 0; d < 30; d++) dc[d] = (dl[d] ? dl[d] : 13) + DEXT[d];
+        /* prices in 1/16 bit: the entropy of each symbol's share, so unequal shares are not rounded to whole bits */
+        double lsum = 0, dsum = 0;
+        for (int s = 0; s < 286; s++) lsum += lf[s];
+        for (int d = 0; d < 30; d++) dsum += df[d];
+        uint32_t lp[286], dp[30];
+        for (int s = 0; s < 286; s++) lp[s] = lf[s] ? (uint32_t)(16 * log2(lsum / lf[s]) + 0.5) : 13 * 16;
+        for (int d = 0; d < 30; d++) dp[d] = df[d] ? (uint32_t)(16 * log2(dsum / df[d]) + 0.5) : 13 * 16;
+        for (int s = 0; s < 256; s++) lit[s] = lp[s];
+        for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; lc[l] = lp[257 + c] + 16 * LEXT[c]; }
+        for (int d = 0; d < 30; d++) dc[d] = dp[d] + 16 * DEXT[d];
         memset(e->head, 0xff, sizeof(int32_t) << HBITS);
         memset(e->prev, 0xff, sizeof(int32_t) * WSIZE);
         for (size_t i = 0; i <= n; i++) best[i] = 0xffffffffu;
@@ -493,7 +501,7 @@ def build(folder):
     source, shared = os.path.join(folder, 'codec.c'), os.path.join(folder, 'codec.so')
     with open(source, 'w') as f:
         f.write(C_SOURCE)
-    subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-o', shared, source], check=True)
+    subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-o', shared, source, '-lm'], check=True)
 
 
 def library():
