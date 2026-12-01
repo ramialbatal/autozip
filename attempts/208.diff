@@ -1,0 +1,18 @@
+diff --git a/codec.py b/codec.py
+index 8163d70..5edcce3 100644
+--- a/codec.py
++++ b/codec.py
+@@ -321,11 +321,11 @@ static uint64_t cost(const uint32_t *lf, const uint32_t *df) {
+     lengths(df, 30, 15, dl);
+     for (int s = 0; s < 286; s++) {
+         int x = s > 256 ? LEXT[s - 257] : 0;
+-        bits += (uint64_t)lf[s] * (ll[s] + x) + 4 * (lf[s] > 0);
++        bits += (uint64_t)lf[s] * (ll[s] + x) + (lf[s] > 1 ? 4 : lf[s] ? 5 : 0);
+         fx += (uint64_t)lf[s] * ((s < 144 ? 8 : s < 256 ? 9 : s < 280 ? 7 : 8) + x);
+     }
+     for (int d = 0; d < 30; d++) {
+-        bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + 4 * (df[d] > 0);
++        bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + (df[d] > 1 ? 4 : df[d] ? 5 : 0);
+         fx += (uint64_t)df[d] * (5 + DEXT[d]);
+     }
+     return fixed && fx < bits ? fx : bits;
