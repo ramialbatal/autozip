@@ -195,3 +195,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.988622	5.506	6.195	6.266	1.91	3.23	5.60	discard	fast: lazy 32 (was 24), so the lazy start parse tries lazy matching on longer matches
 2026-12-01	5.979330	5.484	6.205	6.249	1.91	3.23	5.57	discard	block split cost: length symbols (257 and up) cost 3 bits each in the header estimate (literals keep 4), all levels
 2026-12-01	5.981875	5.509	6.195	6.242	1.91	3.18	5.72	fail	max: optimal parse literal and length prices weigh entropy 20/32 (was 18/32); fast and normal unchanged
+2026-12-01	5.989928	5.509	6.195	6.266	1.97	3.24	5.57	keep	max: good 24 (was 32) so the lazy start parse cuts the chain after a 24-byte match
