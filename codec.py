@@ -41,6 +41,7 @@ static const uint8_t ORDER[19] = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3
 
 typedef struct { uint16_t len, dist; } Token;   /* a literal byte in len when dist is 0, else a match */
 typedef struct { uint8_t *out; size_t cap, pos; uint64_t acc; int n; } Writer;
+typedef struct { uint32_t lit[256], lc[MAXLEN + 1], dc[30]; } Price;   /* bit prices in 1/16 bit for one block */
 typedef struct {
     const uint8_t *in; size_t n, start, done;   /* the block runs from start to done in the input */
     int32_t *head, *prev; Token *tok; int nt; Writer w; uint8_t lcode[MAXLEN + 1];
@@ -313,14 +314,12 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
     }
 }
 
-/* Write all tokens: cut them into chunks and grow a block by a chunk while that is cheaper than a block of its own.
-   Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead). */
-static void write_all(Enc *e, Token *all, int total) {
-    enum { CHUNK = 512 };
-    int nb = 0, maxb = total / CHUNK + 1, *cut = malloc(sizeof(int) * (maxb + 1));
-    uint32_t (*lc)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*dc)[30] = malloc(sizeof(uint32_t[30]) * maxb);
-    int a = 0;
-    if (!cut || !lc || !dc) { free(cut); free(lc); free(dc); return; }
+#define CHUNK 512
+/* Cut the tokens into chunks and grow a block by a chunk while that is cheaper than a block of its own.
+   Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead).
+   Gives the block count, the token index where each block starts (and the end), and each block's symbol counts. */
+static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], uint32_t (*dc)[30]) {
+    int nb = 0, a = 0;
     do {
         uint32_t lf[288] = {0}, df[30] = {0};
         int b = a + CHUNK < total ? a + CHUNK : total;
@@ -359,6 +358,15 @@ static void write_all(Enc *e, Token *all, int total) {
             if (k) k--;
         } else k++;
     }
+    return nb;
+}
+
+/* Write all tokens, each block in its own best form. */
+static void write_all(Enc *e, Token *all, int total) {
+    int maxb = total / CHUNK + 1, *cut = malloc(sizeof(int) * (maxb + 1));
+    uint32_t (*lc)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*dc)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+    if (!cut || !lc || !dc) { free(cut); free(lc); free(dc); return; }
+    int nb = split(e, all, total, cut, lc, dc);
     size_t at = 0;
     for (int k = 0; k < nb; k++) {
         size_t bytes = 0;
@@ -412,28 +420,52 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
     Token *hit = malloc(sizeof(Token) * room);
     if (!best || !pl || !pd || !res || !off || !hit) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
     for (int pass = 0; pass < passes; pass++) {
-        uint32_t lf[288] = {0}, df[30] = {0}, lit[256], lc[MAXLEN + 1], dc[30];
-        uint8_t ll[288], dl[30];
-        count_tokens(e, all, total, lf, df);
-        lf[256] = 1;
-        lengths(lf, 286, 15, ll);
-        lengths(df, 30, 15, dl);
-        /* prices in 1/16 bit: the entropy of each symbol's share, so unequal shares are not rounded to whole bits */
-        double lsum = 0, dsum = 0;
-        for (int s = 0; s < 286; s++) lsum += lf[s];
-        for (int d = 0; d < 30; d++) dsum += df[d];
-        uint32_t lp[286], dp[30];
-        for (int s = 0; s < 286; s++) lp[s] = lf[s] ? (uint32_t)(16 * log2(lsum / lf[s]) + 0.5) : 13 * 16;
-        for (int d = 0; d < 30; d++) dp[d] = df[d] ? (uint32_t)(16 * log2(dsum / df[d]) + 0.5) : 13 * 16;
-        for (int s = 0; s < 256; s++) lit[s] = lp[s];
-        for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; lc[l] = lp[257 + c] + 16 * LEXT[c]; }
-        for (int d = 0; d < 30; d++) dc[d] = dp[d] + 16 * DEXT[d];
+        /* The last pass at max prices each block with its own symbol counts (the blocks the previous parse would get);
+           the others price the whole file as one block. */
+        int maxb = total / CHUNK + 1, nb = 1, *cut = malloc(sizeof(int) * (maxb + 1));
+        uint32_t (*bl)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*bd)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+        size_t *edge = malloc(sizeof(size_t) * (maxb + 1));
+        Price *pr = malloc(sizeof(Price) * maxb);
+        if (!cut || !bl || !bd || !edge || !pr) { free(cut); free(bl); free(bd); free(edge); free(pr); free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+        if (pass == passes - 1 && passes > 3) {
+            nb = split(e, all, total, cut, bl, bd);
+            size_t at = 0;
+            for (int k = 0; k < nb; k++) {
+                edge[k] = at;
+                for (int j = cut[k]; j < cut[k + 1]; j++) at += all[j].dist ? all[j].len : 1;
+            }
+            edge[nb] = n;
+        } else {
+            memset(bl[0], 0, sizeof bl[0]);
+            memset(bd[0], 0, sizeof bd[0]);
+            count_tokens(e, all, total, bl[0], bd[0]);
+            bl[0][256] = 1;
+        }
+        for (int k = 0; k < nb; k++) {
+            /* prices in 1/16 bit: the entropy of each symbol's share, so unequal shares are not rounded to whole bits */
+            double lsum = 0, dsum = 0;
+            for (int s = 0; s < 286; s++) lsum += bl[k][s];
+            for (int d = 0; d < 30; d++) dsum += bd[k][d];
+            uint32_t lp[286], dp[30];
+            for (int s = 0; s < 286; s++) lp[s] = bl[k][s] ? (uint32_t)(16 * log2(lsum / bl[k][s]) + 0.5) : 13 * 16;
+            for (int d = 0; d < 30; d++) dp[d] = bd[k][d] ? (uint32_t)(16 * log2(dsum / bd[k][d]) + 0.5) : 13 * 16;
+            for (int s = 0; s < 256; s++) pr[k].lit[s] = lp[s];
+            for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; pr[k].lc[l] = lp[257 + c] + 16 * LEXT[c]; }
+            for (int d = 0; d < 30; d++) pr[k].dc[d] = dp[d] + 16 * DEXT[d];
+        }
+        free(cut); free(bl); free(bd);
+        int blk = 0;
+        const uint32_t *lit = pr[0].lit, *lc = pr[0].lc, *dc = pr[0].dc;
         memset(e->head, 0xff, sizeof(int32_t) << HBITS);
         memset(e->prev, 0xff, sizeof(int32_t) * WSIZE);
         for (size_t i = 0; i <= n; i++) best[i] = 0xffffffffu;
         best[0] = 0;
         for (size_t i = 0; i < n; i++) {
             uint32_t base = best[i];
+            while (blk + 1 < nb && i >= edge[blk + 1]) {
+                blk++;
+                lit = pr[blk].lit; lc = pr[blk].lc; dc = pr[blk].dc;
+            }
             if (base == 0xffffffffu) { off[i] = used; off[i + 1] = used; continue; }   /* jumped over in pass 0 */
             if (base + lit[e->in[i]] < best[i + 1]) { best[i + 1] = base + lit[e->in[i]]; pl[i + 1] = 1; pd[i + 1] = 0; }
             if (pass) {
@@ -480,6 +512,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
         int k = 0;
         for (size_t i = n; i > 0; i -= pl[i]) res[k++] = (Token){pl[i], pd[i]};
         total = k;
+        free(edge); free(pr);
         size_t at = 0;
         for (int j = 0; j < k; j++) {
             all[j] = res[k - 1 - j];
