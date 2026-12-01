@@ -25,7 +25,7 @@ C_SOURCE = r"""
 #include <string.h>
 #include <math.h>
 
-enum { WSIZE = 32768, HBITS = 16, MINLEN = 3, MAXLEN = 258, BLOCK = 16383, TOO_FAR = 6144 };
+enum { WSIZE = 32768, HBITS = 16, MINLEN = 3, MAXLEN = 258, BLOCK = 16383 };
 
 static const uint16_t LBASE[29] = {3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59,
                                    67, 83, 99, 115, 131, 163, 195, 227, 258};
@@ -603,7 +603,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         int dist = 0, len = 0;
         if (!have || prev_len < lazy) len = find(&e, i, have && prev_len >= good ? chain / 4 : chain, nice, &dist);
         else insert(&e, i);
-        if (len == MINLEN && dist > TOO_FAR) len = 0;   /* a short, far match costs more bits than it saves */
+        if (len == MINLEN && dist > (passes > 1 ? 6144 : 8192)) len = 0;   /* a short, far match costs more bits than it saves */
         if (have && prev_len >= MINLEN && len <= prev_len) {   /* the match at i - 1 is at least as long: send it */
             emit(&e, prev_len, prev_dist);
             for (size_t j = i + 1; j < i - 1 + prev_len; j++) insert(&e, j);
