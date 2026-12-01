@@ -98,3 +98,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.725755	5.193	5.891	6.094	1.82	2.79	4.85	keep	block boundary slide: shrinking steps go down to 4 tokens (was 16), all levels
 2026-12-01	5.780549	5.193	6.055	6.094	1.83	2.76	4.75	keep	normal: three optimal-parse passes (was 2) with chain 384 (was 512) to pay for the extra pass; the last pass uses cached matches
 2026-12-01	5.781995	5.193	6.059	6.094	1.87	2.82	4.79	keep	normal: chain 448 (was 384) with three optimal-parse passes, using remaining time room
+2026-12-01	5.765994	5.193	6.059	6.046	1.81	2.86	5.08	discard	max: 5 optimal-parse passes with chain 200 (was 4 with 240), trading depth for an extra pass
