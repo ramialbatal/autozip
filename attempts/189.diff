@@ -1,0 +1,20 @@
+diff --git a/codec.py b/codec.py
+index b60010f..af29f0e 100644
+--- a/codec.py
++++ b/codec.py
+@@ -371,6 +371,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+         a = b;
+     } while (a < total);
+     cut[nb] = total;
++    for (int round = 0; round < 2; round++) {
+     for (int k = 0; k + 1 < nb;) {
+         uint32_t mf[288], md[30];
+         for (int s = 0; s < 288; s++) mf[s] = lc[k][s] + lc[k + 1][s] - (s == 256);
+@@ -404,6 +405,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+                     moved = 1;
+                 } else if (dir < 0) { dir = 1; moved = 1; } else break;
+             }
++    }
+     return nb;
+ }
+ 
