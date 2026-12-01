@@ -18,9 +18,9 @@ import tempfile
 # previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
 # the search, and at most `chain` earlier positions are tried.
 LEVELS = {
-    'fast': (8, 258, 24, 48, 1),
+    'fast': (8, 258, 24, 80, 1),
     'normal': (32, 258, 56, 512, 2),
-    'max': (32, 258, 258, 168, 4),
+    'max': (32, 258, 258, 208, 4),
 }
 
 C_SOURCE = r"""
@@ -80,11 +80,15 @@ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
         return;
     }
     for (;;) {
-        for (int i = 1; i < used; i++)   /* by count, then by symbol */
-            for (int j = i; j > 0 && (c[sym[j - 1]] > c[sym[j]] || (c[sym[j - 1]] == c[sym[j]] && sym[j - 1] > sym[j])); j--) {
-                int t = sym[j]; sym[j] = sym[j - 1]; sym[j - 1] = t;
-            }
-        for (int i = 0; i < used; i++) w[i] = c[sym[i]];
+        uint64_t key[288];   /* count, then symbol, in one number */
+        for (int i = 0; i < used; i++) key[i] = (uint64_t)c[sym[i]] << 9 | (uint64_t)sym[i];
+        for (int i = 1; i < used; i++) {
+            uint64_t k = key[i];
+            int j = i;
+            for (; j > 0 && key[j - 1] > k; j--) key[j] = key[j - 1];
+            key[j] = k;
+        }
+        for (int i = 0; i < used; i++) { sym[i] = (int)(key[i] & 511); w[i] = c[sym[i]]; }
         int a = 0, b = used, nodes = used;   /* the next leaf and the next merged node, both in rising order */
         while (nodes < 2 * used - 1) {
             int x[2];

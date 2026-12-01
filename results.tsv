@@ -84,3 +84,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.451257	4.570	5.839	5.944	1.89	3.03	5.13	discard	optimal parse prices in 1/64 bit (was 1/32) for finer entropy prices, all levels
 2026-12-01	5.393632	4.511	5.782	5.888	1.83	3.07	4.93	discard	block split cost: 5 bits per used symbol for the header estimate (was 4; 3 and 6 were tried), all levels
 2026-12-01	5.460948	4.567	5.816	6.000	1.84	2.97	5.01	keep	optimal parse prices: distance codes unused by the previous pass priced at 8 bits (was 13, shared with literals), all levels
+2026-12-01	5.535013	4.788	5.816	6.001	1.74	2.72	4.66	keep	faster lengths() (packed sort keys, same output), spending the saved time on fast chain 80 (was 48) and max chain 208 (was 168)
