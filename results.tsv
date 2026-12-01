@@ -118,3 +118,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.843870	5.243	6.162	6.126	1.84	3.16	2.93	keep	lazy parse: 3-byte matches allowed up to 6144 away (was 4096; 8192 failed), all levels
 2026-12-01	5.865083	5.243	6.162	6.189	1.88	3.15	4.70	keep	max: a second last optimal pass (prices 3/4 real code length, 1/4 entropy) re-run from the final parse, kept only if the estimated total cost falls
 2026-12-01					1.81	4.82		fail	normal: three optimal-parse passes plus the re-priced second last pass (was four passes, no second pass)
+2026-12-01	5.869086	5.243	6.162	6.201	1.82	3.17	6.51	fail	max: run the re-priced last optimal pass twice (second is a count), each kept only if the estimated cost falls
