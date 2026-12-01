@@ -64,6 +64,10 @@ Experiments run on the `research` branch and reach `main` at milestones, so `res
 | Milestone | Score | fast | normal | max | Hidden files: score | Hidden files: time (fast, normal, max) |
 |---|---|---|---|---|---|---|
 | v0: zip's own algorithm in C | 0.02% | 0.02% | 0.02% | 0.02% | 0.02% | 1.14x, 1.36x, 1.13x |
+| v1: optimal parsing and block splitting | 5.99% | 5.51% | 6.19% | 6.27% | 5.11% | 1.78x, 3.07x, 5.69x |
+
+At v1, `max` is smaller than zopfli on the practice files (6.27% against 6.25%) in under half its time,
+but not yet on the hidden files.
 
 A release is the best kept version that passes the judge twice in a row, run again from scratch,
 and that also fits every time budget on the hidden files.
