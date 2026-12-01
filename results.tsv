@@ -75,3 +75,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.274480	4.562	5.285	5.977	1.93	2.84	5.19	discard	normal: nice 24 (was 32) and chain 640 (was 512), trading earlier stops in long matches for a deeper chain
 2026-12-01	5.442453	4.562	5.789	5.977	1.91	3.11	5.10	keep	normal: nice 40 (was 32), between 32 and the failed 64
 2026-12-01	5.446304	4.562	5.800	5.977	1.95	3.13	5.20	keep	normal: nice 48 (was 40), between 40 and the failed 64
+2026-12-01	5.452755	4.562	5.819	5.977	1.87	3.07	4.92	keep	normal: nice 56 (was 48), between 48 and the failed 64
