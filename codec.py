@@ -185,7 +185,7 @@ static void write_block(Enc *e, int final) {
     size_t room = e->done - e->start + 1;   /* private copies, so turning matches into literals can grow them */
     Token *mine = malloc(sizeof(Token) * room), *old = malloc(sizeof(Token) * room);
     if (mine && old) { memcpy(mine, e->tok, sizeof(Token) * e->nt); e->tok = mine; } else { free(mine); free(old); mine = old = 0; }
-    for (int round = 0; round < 3; round++) {
+    for (int round = 0; round < 5; round++) {
         memset(lf, 0, sizeof lf);
         memset(df, 0, sizeof df);
         for (int i = 0; i < e->nt; i++) {
@@ -196,7 +196,7 @@ static void write_block(Enc *e, int final) {
         lf[256] = 1;
         lengths(lf, 286, 15, ll);
         lengths(df, 30, 15, dl);
-        if (round == 2 || !mine) break;
+        if (round == 4 || !mine) break;
         /* a short match can cost more than its bytes as literals under this block's own code */
         int changed = 0, m = 0;
         size_t at = e->start;
