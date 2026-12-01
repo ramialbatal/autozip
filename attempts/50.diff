@@ -1,0 +1,17 @@
+diff --git a/codec.py b/codec.py
+index 539df51..5371022 100644
+--- a/codec.py
++++ b/codec.py
+@@ -551,10 +551,11 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
+ 
+     Token *all = e.tok;
++    int start_chain = passes && chain > 64 ? 64 : chain;   /* the start parse only prices pass 1 */
+     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
+     for (size_t i = 0; i < n;) {
+         int dist = 0, len = 0;
+-        if (!have || prev_len < lazy) len = find(&e, i, have && prev_len >= good ? chain / 4 : chain, nice, &dist);
++        if (!have || prev_len < lazy) len = find(&e, i, have && prev_len >= good ? start_chain / 4 : start_chain, nice, &dist);
+         else insert(&e, i);
+         if (len == MINLEN && dist > TOO_FAR) len = 0;   /* a short, far match costs more bits than it saves */
+         if (have && prev_len >= MINLEN && len <= prev_len) {   /* the match at i - 1 is at least as long: send it */
