@@ -197,3 +197,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.981875	5.509	6.195	6.242	1.91	3.18	5.72	fail	max: optimal parse literal and length prices weigh entropy 20/32 (was 18/32); fast and normal unchanged
 2026-12-01	5.989928	5.509	6.195	6.266	1.97	3.24	5.57	keep	max: good 24 (was 32) so the lazy start parse cuts the chain after a 24-byte match
 2026-12-01	5.989928	5.509	6.195	6.266	1.92	3.23	5.60	discard	dynamic header: one more code variant from counts flattened by adding total/4 (was 256, 64, 16 as the flattest), all levels
+2026-12-01	5.989928	5.509	6.195	6.266	1.97	3.15	5.44	discard	no note
