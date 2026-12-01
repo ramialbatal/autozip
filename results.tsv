@@ -204,3 +204,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	6.039972	5.589	6.251	6.280	2.08	3.29	5.63	fail	split a block in two at the best of 7 cut points when cheaper, before the boundary slide, all levels
 2026-12-01					2.01			fail	write_block cleanup: trim a match's last byte into a literal when that is cheaper under the block's code, all levels
 2026-12-01	5.984204	5.509	6.195	6.249	1.97	3.25	5.47	discard	max: nice 96 (was 128) so optimal parse skips inside long matches sooner, with chain 270 (was 250)
+2026-12-01	5.976352	5.509	6.195	6.226	1.87	3.17	5.27	discard	max: re-priced last optimal-parse pass weighs entropy 10/32 (was 6/32)
