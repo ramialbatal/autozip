@@ -1,0 +1,20 @@
+diff --git a/codec.py b/codec.py
+index 319280a..198eab4 100644
+--- a/codec.py
++++ b/codec.py
+@@ -438,7 +438,15 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+         const uint8_t *b = e->in + c;
+         if (b[best] != a[best]) continue;   /* cannot be longer than the best so far */
+         int len = 0;
++        while (len + 8 <= most) {   /* 8 bytes at a time: the first differing byte is the lowest set bit of the XOR */
++            uint64_t x, y;
++            memcpy(&x, a + len, 8);
++            memcpy(&y, b + len, 8);
++            if (x != y) { len += __builtin_ctzll(x ^ y) >> 3; goto counted; }
++            len += 8;
++        }
+         while (len < most && a[len] == b[len]) len++;
++    counted:
+         if (len > best) {
+             best = len;
+             *dist = (int)(i - c);

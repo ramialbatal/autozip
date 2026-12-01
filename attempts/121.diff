@@ -1,0 +1,27 @@
+diff --git a/codec.py b/codec.py
+index 67dd8a2..2fec5e0 100644
+--- a/codec.py
++++ b/codec.py
+@@ -12,11 +12,11 @@ import subprocess
+ import tempfile
+ 
+ # Per level: (good, lazy, nice, chain, passes, second). good, lazy, nice, chain are zlib's level-9 settings,
+-# passes is the optimal-parse passes, second adds a re-priced last pass.
++# passes is the optimal-parse passes, second is the number of re-priced last passes.
+ LEVELS = {
+     'fast': (8, 258, 32, 80, 1, 0),
+     'normal': (32, 258, 64, 448, 4, 0),
+-    'max': (32, 258, 128, 280, 4, 1),
++    'max': (32, 258, 128, 280, 4, 2),
+ }
+ 
+ C_SOURCE = r"""
+@@ -617,7 +617,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+     }
+     if (have) emit(&e, in[n - 1], 0);
+     if (passes) e.nt = optimal(&e, all, e.nt, chain < 512 ? chain : 512, nice, passes);
+-    if (second) {   /* a re-priced last pass, kept if the estimate shrinks */
++    for (int r = 0; r < second; r++) {   /* re-priced last passes, each kept if the estimate shrinks */
+         Token *keep = malloc(sizeof(Token) * (e.nt + 1));
+         int kept = e.nt;
+         if (keep) memcpy(keep, all, sizeof(Token) * kept);

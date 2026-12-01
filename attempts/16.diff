@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index 929d3d3..e473118 100644
+--- a/codec.py
++++ b/codec.py
+@@ -20,7 +20,7 @@ import tempfile
+ LEVELS = {
+     'fast': (32, 258, 258, 4096, 0),
+     'normal': (32, 258, 258, 16, 2),
+-    'max': (32, 258, 258, 48, 4),
++    'max': (32, 258, 258, 48, 6),
+ }
+ 
+ C_SOURCE = r"""

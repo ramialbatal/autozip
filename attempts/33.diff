@@ -1,0 +1,46 @@
+diff --git a/codec.py b/codec.py
+index 6f526ac..f6a6965 100644
+--- a/codec.py
++++ b/codec.py
+@@ -315,7 +315,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
+ 
+ /* Write all tokens: cut them into chunks and grow a block by a chunk while that is cheaper than a block of its own.
+    Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead). */
+-static void write_all(Enc *e, Token *all, int total) {
++static void write_all(Enc *e, Token *all, int total, int refine) {
+     enum { CHUNK = 512 };
+     int nb = 0, maxb = total / CHUNK + 1, *cut = malloc(sizeof(int) * (maxb + 1));
+     uint32_t (*lc)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*dc)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+@@ -359,6 +359,23 @@ static void write_all(Enc *e, Token *all, int total) {
+             if (k) k--;
+         } else k++;
+     }
++    /* at max: slide each boundary by shrinking steps while the two blocks' estimated cost falls */
++    for (int k = 1; refine && k < nb; k++)
++        for (int step = 256; step >= 16; step /= 2)
++            for (int moved = 1; moved;) {
++                moved = 0;
++                for (int dir = -1; dir <= 1 && !moved; dir += 2) {
++                    int b = cut[k] + dir * step;
++                    if (b <= cut[k - 1] || b >= cut[k + 1]) continue;
++                    uint32_t af[288] = {0}, ad[30] = {0}, bf[288] = {0}, bd[30] = {0}, of[288] = {0}, od[30] = {0}, pf[288] = {0}, pd[30] = {0};
++                    count_tokens(e, all + cut[k - 1], cut[k] - cut[k - 1], of, od);
++                    count_tokens(e, all + cut[k], cut[k + 1] - cut[k], pf, pd);
++                    count_tokens(e, all + cut[k - 1], b - cut[k - 1], af, ad);
++                    count_tokens(e, all + b, cut[k + 1] - b, bf, bd);
++                    of[256] = pf[256] = af[256] = bf[256] = 1;
++                    if (cost(af, ad) + cost(bf, bd) < cost(of, od) + cost(pf, pd)) { cut[k] = b; moved = 1; }
++                }
++            }
+     size_t at = 0;
+     for (int k = 0; k < nb; k++) {
+         size_t bytes = 0;
+@@ -520,7 +537,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+     }
+     if (have) emit(&e, in[n - 1], 0);
+     if (passes) e.nt = optimal(&e, all, e.nt, chain < 128 ? chain : 128, nice, passes);
+-    write_all(&e, all, e.nt);
++    write_all(&e, all, e.nt, passes > 3);
+     align(&e.w);
+     free(e.head); free(e.prev); free(all);
+     return e.w.pos <= cap ? e.w.pos : 0;

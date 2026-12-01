@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index ad683cd..0773a95 100644
+--- a/codec.py
++++ b/codec.py
+@@ -19,7 +19,7 @@ import tempfile
+ # the search, and at most `chain` earlier positions are tried.
+ LEVELS = {
+     'fast': (8, 258, 24, 32, 1),
+-    'normal': (32, 258, 32, 512, 2),
++    'normal': (32, 258, 64, 512, 2),
+     'max': (32, 258, 258, 128, 4),
+ }
+ 

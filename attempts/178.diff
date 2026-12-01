@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index 95954a0..a0b44b9 100644
+--- a/codec.py
++++ b/codec.py
+@@ -600,7 +600,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+ 
+     fixed = second > 1;
+     if (second > 2) mix = 18;
+-    if (second == 2) dmix = 16;
++    if (second == 2) dmix = 12;
+     Token *all = e.tok;
+     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
+     for (size_t i = 0; i < n;) {

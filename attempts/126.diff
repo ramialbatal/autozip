@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index 1be09c5..2537c91 100644
+--- a/codec.py
++++ b/codec.py
+@@ -332,7 +332,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
+     }
+ }
+ 
+-#define CHUNK 256
++#define CHUNK 192
+ static int mix = 16, again;   /* the entropy share of a price in 1/32 bit; a second last pass */
+ static int slide;   /* also slide the block boundaries */
+ /* Grow a block by a chunk while that is cheaper than a block of its own, merge neighbours while one block is

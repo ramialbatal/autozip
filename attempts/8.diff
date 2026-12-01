@@ -1,0 +1,37 @@
+diff --git a/codec.py b/codec.py
+index 8f9ae0d..6d02b21 100644
+--- a/codec.py
++++ b/codec.py
+@@ -305,12 +305,18 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+     uint32_t *best = malloc(sizeof(uint32_t) * (n + 1));
+     uint16_t *pl = malloc(2 * (n + 1)), *pd = malloc(2 * (n + 1));
+     Token *res = malloc(sizeof(Token) * (n + 1));
+-    if (!best || !pl || !pd || !res) { free(best); free(pl); free(pd); free(res); return total; }
+-    for (int pass = 0; pass < passes; pass++) {
++    Token *keep = malloc(sizeof(Token) * (n + 1));   /* the cheapest parse so far, by estimated cost */
++    if (!best || !pl || !pd || !res || !keep) { free(best); free(pl); free(pd); free(res); free(keep); return total; }
++    uint64_t keep_cost = ~(uint64_t)0;
++    int keep_total = 0;
++    for (int pass = 0; pass <= passes; pass++) {
+         uint32_t lf[288] = {0}, df[30] = {0}, lit[256], lc[MAXLEN + 1], dc[30];
+         uint8_t ll[288], dl[30];
+         count_tokens(e, all, total, lf, df);
+         lf[256] = 1;
++        uint64_t now = cost(lf, df);
++        if (now < keep_cost) { keep_cost = now; keep_total = total; memcpy(keep, all, sizeof(Token) * total); }
++        if (pass == passes) break;
+         lengths(lf, 286, 15, ll);
+         lengths(df, 30, 15, dl);
+         for (int s = 0; s < 256; s++) lit[s] = ll[s] ? ll[s] : 13;   /* an unused symbol gets a high price */
+@@ -351,8 +357,9 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+             at += all[j].dist ? all[j].len : 1;
+         }
+     }
+-    free(best); free(pl); free(pd); free(res);
+-    return total;
++    memcpy(all, keep, sizeof(Token) * keep_total);
++    free(best); free(pl); free(pd); free(res); free(keep);
++    return keep_total;
+ }
+ 
+ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain, int passes) {

@@ -1,0 +1,67 @@
+diff --git a/codec.py b/codec.py
+index 3d58233..b3cb7b6 100644
+--- a/codec.py
++++ b/codec.py
+@@ -300,6 +300,9 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+ 
+ /* Optimal parse: price every literal and match with the code lengths of the previous parse, find the cheapest
+    path through the data (nearest distance for each length), and repeat with the new parse's lengths. */
++typedef struct { uint32_t lf[288], df[30], lit[256], lc[MAXLEN + 1], dc[30]; } Price;
++enum { SEG = 16 };
++
+ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+     size_t n = e->n;
+     uint32_t *best = malloc(sizeof(uint32_t) * (n + 1));
+@@ -309,22 +312,34 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+     size_t *off = malloc(sizeof(size_t) * (n + 2)), used = 0, room = 1 << 20;
+     Token *hit = malloc(sizeof(Token) * room);
+     if (!best || !pl || !pd || !res || !off || !hit) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
++    size_t nseg = (n >> SEG) + 1;
++    Price *pr = malloc(sizeof(Price) * nseg);
++    if (!pr) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+     for (int pass = 0; pass < passes; pass++) {
+-        uint32_t lf[288] = {0}, df[30] = {0}, lit[256], lc[MAXLEN + 1], dc[30];
+-        uint8_t ll[288], dl[30];
+-        count_tokens(e, all, total, lf, df);
+-        lf[256] = 1;
+-        lengths(lf, 286, 15, ll);
+-        lengths(df, 30, 15, dl);
+-        for (int s = 0; s < 256; s++) lit[s] = ll[s] ? ll[s] : 13;   /* an unused symbol gets a high price */
+-        for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; lc[l] = (ll[257 + c] ? ll[257 + c] : 13) + LEXT[c]; }
+-        for (int d = 0; d < 30; d++) dc[d] = (dl[d] ? dl[d] : 13) + DEXT[d];
++        memset(pr, 0, sizeof(Price) * nseg);
++        for (int j = 0, at = 0; j < total; j++) {   /* count the symbols of each segment, by where its token starts */
++            Price *q = pr + (at >> SEG);
++            count_tokens(e, all + j, 1, q->lf, q->df);
++            at += all[j].dist ? all[j].len : 1;
++        }
++        for (size_t g = 0; g < nseg; g++) {
++            Price *q = pr + g;
++            uint8_t ll[288], dl[30];
++            q->lf[256] = 1;
++            lengths(q->lf, 286, 15, ll);
++            lengths(q->df, 30, 15, dl);
++            for (int s = 0; s < 256; s++) q->lit[s] = ll[s] ? ll[s] : 13;   /* an unused symbol gets a high price */
++            for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; q->lc[l] = (ll[257 + c] ? ll[257 + c] : 13) + LEXT[c]; }
++            for (int d = 0; d < 30; d++) q->dc[d] = (dl[d] ? dl[d] : 13) + DEXT[d];
++        }
+         memset(e->head, 0xff, sizeof(int32_t) << HBITS);
+         memset(e->prev, 0xff, sizeof(int32_t) * WSIZE);
+         for (size_t i = 0; i <= n; i++) best[i] = 0xffffffffu;
+         best[0] = 0;
+         for (size_t i = 0; i < n; i++) {
+             uint32_t base = best[i];
++            const Price *q = pr + (i >> SEG);
++            const uint32_t *lit = q->lit, *lc = q->lc, *dc = q->dc;
+             if (base + lit[e->in[i]] < best[i + 1]) { best[i + 1] = base + lit[e->in[i]]; pl[i + 1] = 1; pd[i + 1] = 0; }
+             if (pass) {
+                 int l = MINLEN;
+@@ -373,7 +388,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int passes) {
+             at += all[j].dist ? all[j].len : 1;
+         }
+     }
+-    free(best); free(pl); free(pd); free(res); free(off); free(hit);
++    free(best); free(pl); free(pd); free(res); free(off); free(hit); free(pr);
+     return total;
+ }
+ 

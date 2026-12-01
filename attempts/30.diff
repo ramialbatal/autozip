@@ -1,0 +1,49 @@
+diff --git a/codec.py b/codec.py
+index 0729bb0..a347c4b 100644
+--- a/codec.py
++++ b/codec.py
+@@ -281,6 +281,15 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
+     }
+ }
+ 
++/* Move the tokens t[0..n) between two blocks' counts: from a to b when sign is 1, from b to a when it is -1. */
++static void shift(Enc *e, const Token *t, int n, int sign, uint32_t *af, uint32_t *ad, uint32_t *bf, uint32_t *bd) {
++    for (int i = 0; i < n; i++) {
++        int s = t[i].dist ? 257 + e->lcode[t[i].len] : t[i].len, d = t[i].dist ? dcode(t[i].dist) : -1;
++        af[s] -= sign; bf[s] += sign;
++        if (d >= 0) { ad[d] -= sign; bd[d] += sign; }
++    }
++}
++
+ /* Write all tokens: cut them into chunks and grow a block by a chunk while that is cheaper than a block of its own.
+    Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead). */
+ static void write_all(Enc *e, Token *all, int total) {
+@@ -327,6 +336,28 @@ static void write_all(Enc *e, Token *all, int total) {
+             if (k) k--;
+         } else k++;
+     }
++    for (int round = 0; round < 2; round++)   /* move each boundary by shrinking steps while that makes the two blocks cheaper */
++        for (int k = 1; k < nb; k++)
++            for (int step = 256; step >= 16; step /= 2)
++                for (int moved = 1; moved;) {
++                    uint64_t was = cost(lc[k - 1], dc[k - 1]) + cost(lc[k], dc[k]);
++                    moved = 0;
++                    for (int dir = -1; dir <= 1 && !moved; dir += 2) {   /* -1: the boundary moves left */
++                        int at = dir < 0 ? cut[k] - step : cut[k];
++                        if (cut[k] + dir * step <= cut[k - 1] || cut[k] + dir * step >= cut[k + 1]) continue;
++                        uint32_t af[288], ad[30], bf[288], bd[30];
++                        memcpy(af, lc[k - 1], sizeof af); memcpy(ad, dc[k - 1], sizeof ad);
++                        memcpy(bf, lc[k], sizeof bf); memcpy(bd, dc[k], sizeof bd);
++                        if (dir < 0) shift(e, all + at, step, 1, af, ad, bf, bd);
++                        else shift(e, all + at, step, -1, bf, bd, af, ad);
++                        if (cost(af, ad) + cost(bf, bd) < was) {
++                            memcpy(lc[k - 1], af, sizeof af); memcpy(dc[k - 1], ad, sizeof ad);
++                            memcpy(lc[k], bf, sizeof bf); memcpy(dc[k], bd, sizeof bd);
++                            cut[k] += dir * step;
++                            moved = 1;
++                        }
++                    }
++                }
+     size_t at = 0;
+     for (int k = 0; k < nb; k++) {
+         size_t bytes = 0;

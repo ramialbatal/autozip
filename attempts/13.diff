@@ -1,0 +1,93 @@
+diff --git a/codec.py b/codec.py
+index 3d58233..0c1e2a6 100644
+--- a/codec.py
++++ b/codec.py
+@@ -130,25 +130,19 @@ static void write_tokens(Enc *e, const uint8_t *ll, const uint8_t *dl) {
+     put(&e->w, lc[256], ll[256]);
+ }
+ 
+-/* Write the tokens from start to done as one block, in whichever form is smallest. */
+-static void write_block(Enc *e, int final) {
+-    uint32_t lf[288] = {0}, df[30] = {0}, cf[19] = {0};
+-    uint8_t ll[288] = {0}, dl[30], fl[288], fd[30], cl[19], all[318], rs[318], rx[318];
+-    for (int i = 0; i < e->nt; i++) {
+-        Token t = e->tok[i];
+-        if (!t.dist) lf[t.len]++;
+-        else { lf[257 + e->lcode[t.len]]++; df[dcode(t.dist)]++; }
+-    }
+-    lf[256] = 1;
+-    lengths(lf, 286, 15, ll);
+-    lengths(df, 30, 15, dl);
+-    int hlit = 286, hdist = 30, hclen = 19, na, nr = 0;
++/* Code lengths of the code-length code, its run-length symbols rs with extra bits rx, and the bits of the
++   whole dynamic header. 16 repeats the last length, 17 and 18 send zeros. */
++static uint64_t header(const uint8_t *ll, const uint8_t *dl, uint8_t *cl, uint8_t *rs, uint8_t *rx,
++                       int *phlit, int *phdist, int *phclen, int *pnr) {
++    uint32_t cf[19] = {0};
++    uint8_t all[318];
++    int hlit = 286, hdist = 30, hclen = 19, nr = 0;
+     while (hlit > 257 && !ll[hlit - 1]) hlit--;
+     while (hdist > 1 && !dl[hdist - 1]) hdist--;
+     memcpy(all, ll, hlit);
+     memcpy(all + hlit, dl, hdist);
+-    na = hlit + hdist;
+-    for (int i = 0; i < na;) {   /* run-length code the code lengths: 16 repeats the last, 17 and 18 send zeros */
++    int na = hlit + hdist;
++    for (int i = 0; i < na;) {
+         int v = all[i], run = 1;
+         while (i + run < na && all[i + run] == v) run++;
+         i += run;
+@@ -164,12 +158,30 @@ static void write_block(Enc *e, int final) {
+     for (int i = 0; i < nr; i++) cf[rs[i]]++;
+     lengths(cf, 19, 7, cl);
+     while (hclen > 4 && !cl[ORDER[hclen - 1]]) hclen--;
++    uint64_t bits = 3 + 14 + 3 * hclen;
++    for (int i = 0; i < nr; i++) bits += cl[rs[i]] + (rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : rs[i] == 18 ? 7 : 0);
++    *phlit = hlit; *phdist = hdist; *phclen = hclen; *pnr = nr;
++    return bits;
++}
+ 
+-    uint64_t extra = 0, dyn = 3 + 14 + 3 * hclen, fix = 3;
++/* Write the tokens from start to done as one block, in whichever form is smallest. */
++static void write_block(Enc *e, int final) {
++    uint32_t lf[288] = {0}, df[30] = {0};
++    uint8_t ll[288] = {0}, dl[30], fl[288], fd[30], cl[19], rs[318], rx[318];
++    for (int i = 0; i < e->nt; i++) {
++        Token t = e->tok[i];
++        if (!t.dist) lf[t.len]++;
++        else { lf[257 + e->lcode[t.len]]++; df[dcode(t.dist)]++; }
++    }
++    lf[256] = 1;
++    lengths(lf, 286, 15, ll);
++    lengths(df, 30, 15, dl);
++    int hlit, hdist, hclen, nr;
++    uint64_t dyn = header(ll, dl, cl, rs, rx, &hlit, &hdist, &hclen, &nr);
++    uint64_t extra = 0, fix = 3;
+     for (int c = 0; c < 29; c++) extra += (uint64_t)lf[257 + c] * LEXT[c];
+     for (int d = 0; d < 30; d++) { extra += (uint64_t)df[d] * DEXT[d]; fd[d] = 5; }
+     for (int s = 0; s < 288; s++) fl[s] = s < 144 ? 8 : s < 256 ? 9 : s < 280 ? 7 : 8;
+-    for (int i = 0; i < nr; i++) dyn += cl[rs[i]] + (rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : rs[i] == 18 ? 7 : 0);
+     for (int s = 0; s < 286; s++) { dyn += (uint64_t)lf[s] * ll[s]; fix += (uint64_t)lf[s] * fl[s]; }
+     for (int d = 0; d < 30; d++) { dyn += (uint64_t)df[d] * dl[d]; fix += (uint64_t)df[d] * 5; }
+     dyn += extra;
+@@ -219,14 +231,15 @@ static void emit(Enc *e, int len, int dist) {
+     e->done += dist ? len : 1;
+ }
+ 
+-/* Estimated bits of one dynamic block with these symbol counts: codes, extra bits, and about 4 bits per used symbol. */
++/* Exact bits of one dynamic block with these symbol counts: header, codes and extra bits. */
+ static uint64_t cost(const uint32_t *lf, const uint32_t *df) {
+-    uint8_t ll[288], dl[30];
+-    uint64_t bits = 17;
++    uint8_t ll[288], dl[30], cl[19], rs[318], rx[318];
++    int hlit, hdist, hclen, nr;
+     lengths(lf, 286, 15, ll);
+     lengths(df, 30, 15, dl);
+-    for (int s = 0; s < 286; s++) bits += (uint64_t)lf[s] * (ll[s] + (s > 256 ? LEXT[s - 257] : 0)) + 4 * (lf[s] > 0);
+-    for (int d = 0; d < 30; d++) bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + 4 * (df[d] > 0);
++    uint64_t bits = header(ll, dl, cl, rs, rx, &hlit, &hdist, &hclen, &nr);
++    for (int s = 0; s < 286; s++) bits += (uint64_t)lf[s] * (ll[s] + (s > 256 ? LEXT[s - 257] : 0));
++    for (int d = 0; d < 30; d++) bits += (uint64_t)df[d] * (dl[d] + DEXT[d]);
+     return bits;
+ }
+ 

@@ -1,0 +1,25 @@
+diff --git a/codec.py b/codec.py
+index 319280a..d9bf229 100644
+--- a/codec.py
++++ b/codec.py
+@@ -80,11 +80,15 @@ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
+         return;
+     }
+     for (;;) {
+-        for (int i = 1; i < used; i++)   /* by count, then by symbol */
+-            for (int j = i; j > 0 && (c[sym[j - 1]] > c[sym[j]] || (c[sym[j - 1]] == c[sym[j]] && sym[j - 1] > sym[j])); j--) {
+-                int t = sym[j]; sym[j] = sym[j - 1]; sym[j - 1] = t;
+-            }
+-        for (int i = 0; i < used; i++) w[i] = c[sym[i]];
++        uint64_t key[288];   /* count, then symbol, in one number */
++        for (int i = 0; i < used; i++) key[i] = (uint64_t)c[sym[i]] << 9 | (uint64_t)sym[i];
++        for (int i = 1; i < used; i++) {
++            uint64_t k = key[i];
++            int j = i;
++            for (; j > 0 && key[j - 1] > k; j--) key[j] = key[j - 1];
++            key[j] = k;
++        }
++        for (int i = 0; i < used; i++) { sym[i] = (int)(key[i] & 511); w[i] = c[sym[i]]; }
+         int a = 0, b = used, nodes = used;   /* the next leaf and the next merged node, both in rising order */
+         while (nodes < 2 * used - 1) {
+             int x[2];

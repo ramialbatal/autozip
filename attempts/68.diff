@@ -1,0 +1,12 @@
+diff --git a/codec.py b/codec.py
+index ad683cd..900dd53 100644
+--- a/codec.py
++++ b/codec.py
+@@ -477,6 +477,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+                 for (int j = cut[k]; j < cut[k + 1]; j++) at += all[j].dist ? all[j].len : 1;
+             }
+             edge[nb] = n;
++            for (int k = 0; k < nb; k++) bl[k][256] = 1;   /* each block ends with one end-of-block symbol */
+         } else {
+             memset(bl[0], 0, sizeof bl[0]);
+             memset(bd[0], 0, sizeof bd[0]);

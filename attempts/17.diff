@@ -1,0 +1,149 @@
+diff --git a/codec.py b/codec.py
+index 929d3d3..8ec0247 100644
+--- a/codec.py
++++ b/codec.py
+@@ -130,6 +130,47 @@ static void write_tokens(Enc *e, const uint8_t *ll, const uint8_t *dl) {
+     put(&e->w, lc[256], ll[256]);
+ }
+ 
++/* The dynamic header for these code lengths: the run-length coded lengths (rs with extra bits rx, nr of them),
++   the code for them (cl, hclen of them), and its size in bits. Tries it with and without the repeat codes. */
++static uint64_t header(const uint8_t *ll, const uint8_t *dl, int *phlit, int *phdist, uint8_t *rs, uint8_t *rx,
++                       int *pnr, uint8_t *cl, int *phclen) {
++    uint8_t all[318], trs[318], trx[318], tcl[19];
++    uint32_t cf[19];
++    int hlit = 286, hdist = 30, hclen, na, nr;
++    while (hlit > 257 && !ll[hlit - 1]) hlit--;
++    while (hdist > 1 && !dl[hdist - 1]) hdist--;
++    memcpy(all, ll, hlit);
++    memcpy(all + hlit, dl, hdist);
++    na = hlit + hdist;
++    uint64_t hbits = ~0ull;
++    for (int mode = 0; mode < 4; mode++) {
++        nr = 0;
++        for (int i = 0; i < na;) {   /* run-length code the code lengths: 16 repeats the last, 17 and 18 send zeros */
++            int v = all[i], run = 1;
++            while (i + run < na && all[i + run] == v) run++;
++            i += run;
++            if (v) { trs[nr] = v; trx[nr++] = 0; run--; }
++            while (run >= 3 && (v ? mode & 1 : mode & 2)) {
++                int r = v ? (run < 6 ? run : 6) : (run < 138 ? run : 138), s = v ? 16 : r >= 11 ? 18 : 17;
++                trs[nr] = s;
++                trx[nr++] = r - (s == 18 ? 11 : 3);
++                run -= r;
++            }
++            while (run-- > 0) { trs[nr] = v; trx[nr++] = 0; }
++        }
++        memset(cf, 0, sizeof cf);
++        for (int i = 0; i < nr; i++) cf[trs[i]]++;
++        lengths(cf, 19, 7, tcl);
++        hclen = 19;
++        while (hclen > 4 && !tcl[ORDER[hclen - 1]]) hclen--;
++        uint64_t h = 3 * hclen;
++        for (int i = 0; i < nr; i++) h += tcl[trs[i]] + (trs[i] == 16 ? 2 : trs[i] == 17 ? 3 : trs[i] == 18 ? 7 : 0);
++        if (h < hbits) { hbits = h; *pnr = nr; *phclen = hclen; memcpy(rs, trs, nr); memcpy(rx, trx, nr); memcpy(cl, tcl, 19); }
++    }
++    *phlit = hlit; *phdist = hdist;
++    return hbits;
++}
++
+ /* Write the tokens from start to done as one block, in whichever form is smallest. */
+ static void write_block(Enc *e, int final) {
+     uint32_t lf[288] = {0}, df[30] = {0}, cf[19] = {0};
+@@ -169,42 +210,8 @@ static void write_block(Enc *e, int final) {
+         e->nt = m;
+         if (!changed) break;
+     }
+-    int hlit = 286, hdist = 30, hclen = 19, na, nr = 0;
+-    while (hlit > 257 && !ll[hlit - 1]) hlit--;
+-    while (hdist > 1 && !dl[hdist - 1]) hdist--;
+-    memcpy(all, ll, hlit);
+-    memcpy(all + hlit, dl, hdist);
+-    na = hlit + hdist;
+-    /* try the header with and without the repeat codes 16 and 17/18 and keep the smallest */
+-    uint64_t hbits = ~0ull;
+-    uint8_t brs[318], brx[318], bcl[19];
+-    int bnr = 0, bhclen = 19;
+-    for (int mode = 0; mode < 4; mode++) {
+-        nr = 0;
+-        for (int i = 0; i < na;) {   /* run-length code the code lengths: 16 repeats the last, 17 and 18 send zeros */
+-            int v = all[i], run = 1;
+-            while (i + run < na && all[i + run] == v) run++;
+-            i += run;
+-            if (v) { rs[nr] = v; rx[nr++] = 0; run--; }
+-            while (run >= 3 && (v ? mode & 1 : mode & 2)) {
+-                int r = v ? (run < 6 ? run : 6) : (run < 138 ? run : 138), s = v ? 16 : r >= 11 ? 18 : 17;
+-                rs[nr] = s;
+-                rx[nr++] = r - (s == 18 ? 11 : 3);
+-                run -= r;
+-            }
+-            while (run-- > 0) { rs[nr] = v; rx[nr++] = 0; }
+-        }
+-        memset(cf, 0, sizeof cf);
+-        for (int i = 0; i < nr; i++) cf[rs[i]]++;
+-        lengths(cf, 19, 7, cl);
+-        hclen = 19;
+-        while (hclen > 4 && !cl[ORDER[hclen - 1]]) hclen--;
+-        uint64_t h = 3 * hclen;
+-        for (int i = 0; i < nr; i++) h += cl[rs[i]] + (rs[i] == 16 ? 2 : rs[i] == 17 ? 3 : rs[i] == 18 ? 7 : 0);
+-        if (h < hbits) { hbits = h; bnr = nr; bhclen = hclen; memcpy(brs, rs, nr); memcpy(brx, rx, nr); memcpy(bcl, cl, 19); }
+-    }
+-    nr = bnr; hclen = bhclen;
+-    memcpy(rs, brs, nr); memcpy(rx, brx, nr); memcpy(cl, bcl, 19);
++    int hlit, hdist, hclen, nr;
++    uint64_t hbits = header(ll, dl, &hlit, &hdist, rs, rx, &nr, cl, &hclen);
+ 
+     uint64_t extra = 0, dyn = 3 + 14 + hbits, fix = 3;
+     for (int c = 0; c < 29; c++) extra += (uint64_t)lf[257 + c] * LEXT[c];
+@@ -260,14 +267,20 @@ static void emit(Enc *e, int len, int dist) {
+     e->done += dist ? len : 1;
+ }
+ 
+-/* Estimated bits of one dynamic block with these symbol counts: codes, extra bits, and about 4 bits per used symbol. */
+-static uint64_t cost(const uint32_t *lf, const uint32_t *df) {
++/* Estimated bits of one dynamic block with these symbol counts: codes, extra bits, and the header, which is
++   exact when fine is set and else about 4 bits per used symbol. */
++static uint64_t cost(const uint32_t *lf, const uint32_t *df, int fine) {
+     uint8_t ll[288], dl[30];
+     uint64_t bits = 17;
+     lengths(lf, 286, 15, ll);
+     lengths(df, 30, 15, dl);
+-    for (int s = 0; s < 286; s++) bits += (uint64_t)lf[s] * (ll[s] + (s > 256 ? LEXT[s - 257] : 0)) + 4 * (lf[s] > 0);
+-    for (int d = 0; d < 30; d++) bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + 4 * (df[d] > 0);
++    for (int s = 0; s < 286; s++) bits += (uint64_t)lf[s] * (ll[s] + (s > 256 ? LEXT[s - 257] : 0)) + (fine ? 0 : 4 * (lf[s] > 0));
++    for (int d = 0; d < 30; d++) bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + (fine ? 0 : 4 * (df[d] > 0));
++    if (fine) {
++        uint8_t rs[318], rx[318], cl[19];
++        int hlit, hdist, nr, hclen;
++        bits += header(ll, dl, &hlit, &hdist, rs, rx, &nr, cl, &hclen);
++    }
+     return bits;
+ }
+ 
+@@ -279,7 +292,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
+ }
+ 
+ /* Write all tokens: cut them into chunks and grow a block by a chunk while that is cheaper than a block of its own. */
+-static void write_all(Enc *e, Token *all, int total) {
++static void write_all(Enc *e, Token *all, int total, int fine) {
+     enum { CHUNK = 512 };
+     int a = 0;
+     size_t at = 0;
+@@ -295,7 +308,7 @@ static void write_all(Enc *e, Token *all, int total) {
+             nf[256] = 1;
+             for (int s = 0; s < 288; s++) mf[s] = lf[s] + nf[s] - (s == 256);
+             for (int d = 0; d < 30; d++) md[d] = df[d] + nd[d];
+-            if (cost(mf, md) > cost(lf, df) + cost(nf, nd)) break;
++            if (cost(mf, md, fine) > cost(lf, df, fine) + cost(nf, nd, fine)) break;
+             memcpy(lf, mf, sizeof lf);
+             memcpy(df, md, sizeof df);
+             b = c;
+@@ -447,7 +460,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+     }
+     if (have) emit(&e, in[n - 1], 0);
+     if (passes) e.nt = optimal(&e, all, e.nt, chain < 64 ? chain : 64, passes);
+-    write_all(&e, all, e.nt);
++    write_all(&e, all, e.nt, passes > 2);
+     align(&e.w);
+     free(e.head); free(e.prev); free(all);
+     return e.w.pos <= cap ? e.w.pos : 0;

@@ -1,0 +1,21 @@
+diff --git a/codec.py b/codec.py
+index 9c00c5b..0ef8bad 100644
+--- a/codec.py
++++ b/codec.py
+@@ -420,14 +420,14 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+     Token *hit = malloc(sizeof(Token) * room);
+     if (!best || !pl || !pd || !res || !off || !hit) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+     for (int pass = 0; pass < passes; pass++) {
+-        /* The last pass at max prices each block with its own symbol counts (the blocks the previous parse would get);
++        /* The last pass at normal and max prices each block with its own symbol counts (the blocks the previous parse would get);
+            the others price the whole file as one block. */
+         int maxb = total / CHUNK + 1, nb = 1, *cut = malloc(sizeof(int) * (maxb + 1));
+         uint32_t (*bl)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*bd)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+         size_t *edge = malloc(sizeof(size_t) * (maxb + 1));
+         Price *pr = malloc(sizeof(Price) * maxb);
+         if (!cut || !bl || !bd || !edge || !pr) { free(cut); free(bl); free(bd); free(edge); free(pr); free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+-        if (pass == passes - 1 && passes > 3) {
++        if (pass == passes - 1 && passes > 1) {
+             nb = split(e, all, total, cut, bl, bd);
+             size_t at = 0;
+             for (int k = 0; k < nb; k++) {

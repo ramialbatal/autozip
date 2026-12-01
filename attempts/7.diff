@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index 8f9ae0d..f279bd3 100644
+--- a/codec.py
++++ b/codec.py
+@@ -18,7 +18,7 @@ import tempfile
+ # previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
+ # the search, and at most `chain` earlier positions are tried.
+ LEVELS = {
+-    'fast': (32, 258, 258, 4096, 0),
++    'fast': (32, 258, 258, 4, 1),
+     'normal': (32, 258, 258, 16, 1),
+     'max': (32, 258, 258, 16, 3),
+ }
