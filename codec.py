@@ -14,7 +14,7 @@ import tempfile
 # Per level: (good, lazy, nice, chain, passes, second). good, lazy, nice, chain are zlib's level-9 settings,
 # passes is the optimal-parse passes, second adds a re-priced last pass.
 LEVELS = {
-    'fast': (8, 258, 32, 80, 1, 0),
+    'fast': (8, 258, 40, 80, 1, 0),
     'normal': (32, 258, 64, 448, 4, 0),
     'max': (32, 258, 128, 280, 4, 1),
 }
