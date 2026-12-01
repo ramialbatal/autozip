@@ -30,7 +30,7 @@ It can be done: ECT, a later encoder, matches zopfli's size in about a tenth of 
    The C links only libc and libm. No zopfli, libdeflate or other compression packages or libraries,
    and no code copied from them (the standard library's zlib is fine).
 3. `python3 bench.py` must pass: every file restores exactly at every level, the same input always gives the same stream,
-   and `codec.py` is at most 32,000 bytes. In the loop, each level must also fit its budget.
+   and `codec.py` is at most 64,000 bytes. In the loop, each level must also fit its budget.
    There, each file runs at each level in its own new container, with no network, one CPU, 2 GB of memory,
    64 processes and a 512 MB `/tmp`, so stay within those too.
    The loop's clock is each container's whole run time, including its start and the import of `codec.py`.

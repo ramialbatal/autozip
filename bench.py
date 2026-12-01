@@ -50,7 +50,7 @@ def compress(data, level):  # zip -9, timed alongside the codec as the unit of t
     c = zlib.compressobj(9, zlib.DEFLATED, -15)
     return c.compress(data) + c.flush()
 """
-MAX_CODE_BYTES = 32_000   # cap on codec.py, so data cannot hide in the code
+MAX_CODE_BYTES = 64_000   # cap on codec.py, so data cannot hide in the code
 ZIP9_BYTES = 15_180_505  # zip -9's total for data/dev with zlib 1.2.12 to 1.3.1: checks that the baseline is the same
 ALLOWED_IMPORTS = set(sys.stdlib_module_names) | {'numpy'}
 EDGE_CASES = [b'', b'a', b'ab' * 40_000, bytes(range(256)) * 300, random.Random(0).randbytes(100_000)]

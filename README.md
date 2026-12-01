@@ -150,7 +150,7 @@ The loop stops by itself after 15 rounds in a row without a keep, so it can run 
 - **Nothing from the sandbox is trusted.** The referee unzips and compares every byte on your computer.
 - **The encoder is written here.** Python with numpy, plus C that `codec.py` compiles from its own source.
   No zopfli, libdeflate or other compression libraries.
-- **Answers cannot hide in the code.** `codec.py` is capped at 32,000 bytes, and tricks that only fit these files are banned.
+- **Answers cannot hide in the code.** `codec.py` is capped at 64,000 bytes (32,000 up to v1), and tricks that only fit these files are banned.
 - **Limits are strict.** Each level within its budget. Each file runs in a new container with no network,
   a read-only disk, one CPU, 2 GB of memory and 64 processes.
 
