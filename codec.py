@@ -595,7 +595,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
     for (int c = 0; c < 29; c++)
         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
 
-    slide = passes > 3;
+    slide = passes > 1;
     Token *all = e.tok;
     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
     for (size_t i = 0; i < n;) {

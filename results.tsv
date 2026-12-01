@@ -86,3 +86,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.460948	4.567	5.816	6.000	1.84	2.97	5.01	keep	optimal parse prices: distance codes unused by the previous pass priced at 8 bits (was 13, shared with literals), all levels
 2026-12-01	5.535013	4.788	5.816	6.001	1.74	2.72	4.66	keep	faster lengths() (packed sort keys, same output), spending the saved time on fast chain 80 (was 48) and max chain 208 (was 168)
 2026-12-01	5.556863	4.788	5.816	6.067	1.77	2.86	4.60	keep	max only: after splitting, slide each block boundary by shrinking steps (128 to 16 tokens) while the estimated cost of the two blocks falls; retried now that max has time room
+2026-12-01	5.575448	4.788	5.871	6.067	1.77	2.78	4.63	keep	normal: also slide each block boundary by shrinking steps (128 to 16 tokens) while the estimated cost of the two blocks falls (was max only)
