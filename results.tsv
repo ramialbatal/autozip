@@ -191,3 +191,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.980799	5.496	6.200	6.246	1.94	3.28	5.45	discard	write_block cleanup: a short match turns into literals only when they are strictly cheaper (< not <=), all levels
 2026-12-01	5.989727	5.509	6.195	6.266	1.97	3.20	5.59	keep	block split cost: fixed part of a dynamic block's header estimate 10 bits (was 17), all levels
 2026-12-01					1.92	5.26		fail	normal: re-priced last pass (second=3) with 3 base passes (was 4) and chain 300 (was 448)
+2026-12-01	5.981254	5.481	6.209	6.253	1.91	3.27	5.33	discard	block split cost: fixed part of a dynamic block's header estimate 5 bits (was 10; 17 and 40 were tried), all levels
