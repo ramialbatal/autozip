@@ -1,0 +1,32 @@
+diff --git a/codec.py b/codec.py
+index 8163d70..e566d5a 100644
+--- a/codec.py
++++ b/codec.py
+@@ -350,19 +350,24 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+         count_tokens(e, all + a, b - a, lf, df);
+         lf[256] = 1;
+         uint64_t have = cost(lf, df);   /* the block so far, priced once per change */
+-        while (b < total) {
++        for (int span = 1; b < total;) {   /* if one chunk does not pay, try two together before stopping */
+             uint32_t nf[288] = {0}, nd[30] = {0}, mf[288], md[30];
+-            int c = b + CHUNK < total ? b + CHUNK : total;
++            int c = b + span * CHUNK < total ? b + span * CHUNK : total;
+             count_tokens(e, all + b, c - b, nf, nd);
+             nf[256] = 1;
+             for (int s = 0; s < 288; s++) mf[s] = lf[s] + nf[s] - (s == 256);
+             for (int d = 0; d < 30; d++) md[d] = df[d] + nd[d];
+             uint64_t joined = cost(mf, md);
+-            if (joined > have + cost(nf, nd)) break;
++            if (joined > have + cost(nf, nd)) {
++                if (span == 2) break;
++                span = 2;
++                continue;
++            }
+             have = joined;
+             memcpy(lf, mf, sizeof lf);
+             memcpy(df, md, sizeof df);
+             b = c;
++            span = 1;
+         }
+         cut[nb] = a;
+         memcpy(lc[nb], lf, sizeof lf);
