@@ -391,7 +391,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
         } else k++;
     }
     if (slide) for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
-        for (int step = 128; step >= 4; step /= 2)
+        for (int step = 128; step >= 1; step /= 2)
             for (int dir = -1, moved = 1; moved || dir < 0;) {
                 if (!moved) { dir = 1; moved = 1; }
                 int at = cut[k + 1] + dir * step;
