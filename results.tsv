@@ -135,3 +135,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.890821	5.291	6.167	6.214	1.92	3.16	5.41	keep	max: the re-priced second last pass searches with chain 840 (3x, was 2x), finding more matches the first search cut off
 2026-12-01	5.891558	5.291	6.167	6.217	1.79	3.17	5.60	keep	max: the re-priced second last pass searches with chain 1120 (4x, was 3x), finding more matches the first search cut off
 2026-12-01	5.891813	5.291	6.168	6.217	1.80	3.25	5.58	keep	header code lengths: a 12th variant keeps the counts but caps literal and distance code lengths at 12 bits, all levels
+2026-12-01	5.891813	5.291	6.168	6.217	1.87	3.22	5.67	discard	no change: an 8-bit length cap variant failed, since 286 literal symbols cannot fit in 8 bits, and codec.py is reverted
