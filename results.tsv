@@ -40,3 +40,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01					1.70	3.94		fail	keep the best optimal-parse pass (smallest estimated size by split blocks) instead of the last, all levels with 2+ passes
 2026-12-01	4.702933	3.900	4.350	5.859	1.73	3.15	5.18	keep	fast: chain 24 (was 16) for lazy start and optimal parse search
 2026-12-01	4.793786	4.172	4.350	5.859	1.80	3.13	5.24	keep	fast: chain 32 (was 24) for lazy start and optimal parse search
+2026-12-01	4.733118	4.172	4.175	5.852	1.80	3.16	5.28	discard	optimal parse: price each whole-file pass from its counts plus the previous pass's counts (blend), all levels with 2+ passes

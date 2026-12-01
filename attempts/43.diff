@@ -1,0 +1,21 @@
+diff --git a/codec.py b/codec.py
+index 5dc0c6b..f6e79a3 100644
+--- a/codec.py
++++ b/codec.py
+@@ -436,6 +436,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+     size_t *off = malloc(sizeof(size_t) * (n + 2)), used = 0, room = 1 << 20;
+     Token *hit = malloc(sizeof(Token) * room);
+     if (!best || !pl || !pd || !res || !off || !hit) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
++    uint32_t seen_l[288] = {0}, seen_d[30] = {0};   /* counts of the previous whole-file pass, blended into the next prices */
+     for (int pass = 0; pass < passes; pass++) {
+         /* The last pass at max prices each block with its own symbol counts (the blocks the previous parse would get);
+            the others price the whole file as one block. */
+@@ -457,6 +458,8 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             memset(bd[0], 0, sizeof bd[0]);
+             count_tokens(e, all, total, bl[0], bd[0]);
+             bl[0][256] = 1;
++            for (int s = 0; s < 288; s++) { uint32_t now = bl[0][s]; bl[0][s] += seen_l[s]; seen_l[s] = now; }
++            for (int d = 0; d < 30; d++) { uint32_t now = bd[0][d]; bd[0][d] += seen_d[d]; seen_d[d] = now; }
+         }
+         for (int k = 0; k < nb; k++) {
+             /* prices in 1/16 bit: the entropy of each symbol's share, so unequal shares are not rounded to whole bits */
