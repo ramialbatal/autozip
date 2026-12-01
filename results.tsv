@@ -184,3 +184,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.984098	5.500	6.205	6.247	2.00	3.14	5.25	discard	normal: optimal parse literal and length prices weigh entropy 14/32 (was 16/32); fast and max unchanged
 2026-12-01	5.971226	5.458	6.214	6.242	1.94	3.14	5.62	discard	optimal parse: on a price tie a match replaces the earlier path (<= not <) in pass 0 too, all levels
 2026-12-01	5.972448	5.483	6.183	6.251	1.98	3.21	5.39	discard	block split cost: distance symbols cost 3 bits each in the header estimate (literals keep 4), all levels
+2026-12-01	5.986946	5.500	6.216	6.245	1.96	3.27	5.43	discard	optimal parse prices: literal/length symbols unused by the previous pass priced at 10 bits (was 9), all levels
