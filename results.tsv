@@ -172,3 +172,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.977898	5.484	6.210	6.240	1.98	3.24	5.52	discard	max: nice 160 (was 128) with chain 230 (was 250), deeper search inside long matches paid by a shorter chain
 2026-12-01	5.978661	5.484	6.214	6.238	1.97	3.20	5.58	keep	optimal parse: on a price tie a match replaces the earlier path (<= not <) in the cached-match passes, all levels
 2026-12-01	5.970186	5.484	6.189	6.238	1.90	3.26	5.48	discard	normal: nice 48 (was 64) with chain 480 (was 448), earlier stop inside long matches paying for a deeper chain
+2026-12-01	5.979820	5.484	6.214	6.241	2.03	3.15	5.44	fail	max: good 48 (was 32) so the lazy start parse cuts the chain later after a 48-byte match
