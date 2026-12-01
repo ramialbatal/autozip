@@ -160,3 +160,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.980676	5.513	6.210	6.219	1.94	3.14	5.73	fail	fast: block split cost is the smaller of the dynamic estimate and the fixed code (second=2, as normal has), with chain 88 (was 96) to pay for it
 2026-12-01	5.959213	5.483	6.175	6.219	1.90	3.13	5.66	discard	normal: optimal parse prices weigh entropy 12/32 and real code length 20/32 (was 16/32 each); fast and max unchanged
 2026-12-01	5.970386	5.482	6.210	6.219	1.95	3.15	5.61	discard	fast: far length-3 match cutoff 6144 (was 8192), the same as the other levels
+2026-12-01	5.972687	5.483	6.210	6.225	1.92	3.28	5.58	keep	max: re-priced second last pass weighs entropy 6/32 (was 8/32) against real code length

@@ -626,7 +626,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         int kept = e.nt;
         if (keep) memcpy(keep, all, sizeof(Token) * kept);
         uint64_t before = keep ? total_cost(&e, all, kept) : 0;
-        mix = 8; again = 1;
+        mix = 6; again = 1;
         if (keep) e.nt = optimal(&e, all, kept, chain * 4, nice, 1);
         if (keep && total_cost(&e, all, e.nt) >= before) { memcpy(all, keep, sizeof(Token) * kept); e.nt = kept; }
         free(keep);
