@@ -221,3 +221,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.983313	5.509	6.207	6.234	1.92	3.16	5.03	discard	optimal parse: an unused literal or length symbol is priced 11 bits (was 9), all levels
 2026-12-01					1.94	5.76		fail	normal: second 3 (was 2), so literal and length prices weigh entropy 18/32 and distances 8/32 as max does
 2026-12-01	5.985380	5.509	6.198	6.248	1.87	3.24	5.25	discard	block split: merge neighbouring blocks once more after the boundary slide when one block is estimated cheaper than two, all levels
+2026-12-01	5.982986	5.509	6.195	6.245	1.86	2.99	5.57	discard	max: nice 192 (was 128) so the optimal parse's match search stops later on long matches
