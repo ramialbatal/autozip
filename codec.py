@@ -353,7 +353,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
     }
 }
 
-#define CHUNK 512
+#define CHUNK 256
 /* Cut the tokens into chunks and grow a block by a chunk while that is cheaper than a block of its own.
    Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead).
    Gives the block count, the token index where each block starts (and the end), and each block's symbol counts. */
@@ -364,6 +364,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
         int b = a + CHUNK < total ? a + CHUNK : total;
         count_tokens(e, all + a, b - a, lf, df);
         lf[256] = 1;
+        uint64_t have = cost(lf, df);   /* the block so far, priced once per change */
         while (b < total) {
             uint32_t nf[288] = {0}, nd[30] = {0}, mf[288], md[30];
             int c = b + CHUNK < total ? b + CHUNK : total;
@@ -371,7 +372,9 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
             nf[256] = 1;
             for (int s = 0; s < 288; s++) mf[s] = lf[s] + nf[s] - (s == 256);
             for (int d = 0; d < 30; d++) md[d] = df[d] + nd[d];
-            if (cost(mf, md) > cost(lf, df) + cost(nf, nd)) break;
+            uint64_t joined = cost(mf, md);
+            if (joined > have + cost(nf, nd)) break;
+            have = joined;
             memcpy(lf, mf, sizeof lf);
             memcpy(df, md, sizeof df);
             b = c;
