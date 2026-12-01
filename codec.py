@@ -18,7 +18,7 @@ import tempfile
 # previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
 # the search, and at most `chain` earlier positions are tried.
 LEVELS = {
-    'fast': (8, 258, 24, 32, 1),
+    'fast': (8, 258, 24, 48, 1),
     'normal': (32, 258, 32, 512, 2),
     'max': (32, 258, 258, 128, 4),
 }
@@ -429,6 +429,19 @@ static void insert(Enc *e, size_t i) {
     e->head[h] = (int32_t)i;
 }
 
+/* Length of the common prefix of a and b, at most most, comparing 8 bytes at a time. */
+static int common(const uint8_t *a, const uint8_t *b, int most) {
+    int len = 0;
+    while (len + 8 <= most) {
+        uint64_t x, y;
+        memcpy(&x, a + len, 8); memcpy(&y, b + len, 8);
+        if (x != y) return len + (__builtin_ctzll(x ^ y) >> 3);
+        len += 8;
+    }
+    while (len < most && a[len] == b[len]) len++;
+    return len;
+}
+
 /* The longest earlier copy of the bytes at i, trying at most chain positions, then add i to its chain. */
 static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
     if (i + MINLEN > e->n) return 0;
@@ -437,8 +450,7 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
     for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && chain-- > 0; c = e->prev[c & (WSIZE - 1)]) {
         const uint8_t *b = e->in + c;
         if (b[best] != a[best]) continue;   /* cannot be longer than the best so far */
-        int len = 0;
-        while (len < most && a[len] == b[len]) len++;
+        int len = common(a, b, most);
         if (len > best) {
             best = len;
             *dist = (int)(i - c);
@@ -527,8 +539,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
             for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && left-- > 0; c = e->prev[c & (WSIZE - 1)]) {
                 const uint8_t *b = e->in + c;
                 if (top >= MINLEN && b[top] != a[top]) continue;   /* cannot give a longer length */
-                int len = 0;
-                while (len < most && a[len] == b[len]) len++;
+                int len = common(a, b, most);
                 for (; top < len; top++) md[top + 1] = (uint16_t)(i - c);
                 if (len == most) break;
             }
