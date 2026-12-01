@@ -1,21 +1,18 @@
-"""The encoder under test. Agents improve this file, and only this file.
+"""The encoder under test: compress(data, level) returns a raw DEFLATE stream (RFC 1951).
 
-compress(data, level) returns a raw DEFLATE stream (RFC 1951) at one of three levels:
-'fast', 'normal' or 'max'. Each level has its own time budget for all of data/dev (see RESEARCH.md).
-Standard inflate must turn the stream back into exactly `data`, so the output stays a normal zip stream.
-
-v0 was zip's own algorithm in C; build() compiles C_SOURCE once, before timing.
+Levels are 'fast', 'normal' and 'max', each with its own time budget (see RESEARCH.md).
+build() compiles C_SOURCE once, before timing.
 """
 import ctypes
 import os
 import subprocess
 import tempfile
 
-# Per level: (good, lazy, nice, chain, passes, second). good, lazy, nice, chain are zlib's level-9 settings,
-# passes is the optimal-parse passes, second adds a re-priced last pass.
+# Per level: (good, lazy, nice, chain, passes, second): zlib's settings, the optimal-parse passes, and
+# second: bit 0 adds a re-priced last pass, bit 1 prices split blocks as fixed too.
 LEVELS = {
     'fast': (8, 24, 56, 96, 1, 0),
-    'normal': (32, 258, 64, 448, 4, 0),
+    'normal': (32, 258, 64, 448, 4, 2),
     'max': (32, 258, 128, 280, 4, 1),
 }
 
@@ -315,15 +312,23 @@ static void emit(Enc *e, int len, int dist) {
     e->done += dist ? len : 1;
 }
 
-/* Estimated bits of one dynamic block with these symbol counts: codes, extra bits, and about 4 bits per used symbol. */
+static int fixed;   /* price a block as fixed too */
+/* Estimated bits of one block: codes, extra bits, about 4 bits per used symbol (or the fixed code, if fixed). */
 static uint64_t cost(const uint32_t *lf, const uint32_t *df) {
     uint8_t ll[288], dl[30];
-    uint64_t bits = 17;
+    uint64_t bits = 17, fx = 3;
     lengths(lf, 286, 15, ll);
     lengths(df, 30, 15, dl);
-    for (int s = 0; s < 286; s++) bits += (uint64_t)lf[s] * (ll[s] + (s > 256 ? LEXT[s - 257] : 0)) + 4 * (lf[s] > 0);
-    for (int d = 0; d < 30; d++) bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + 4 * (df[d] > 0);
-    return bits;
+    for (int s = 0; s < 286; s++) {
+        int x = s > 256 ? LEXT[s - 257] : 0;
+        bits += (uint64_t)lf[s] * (ll[s] + x) + 4 * (lf[s] > 0);
+        fx += (uint64_t)lf[s] * ((s < 144 ? 8 : s < 256 ? 9 : s < 280 ? 7 : 8) + x);
+    }
+    for (int d = 0; d < 30; d++) {
+        bits += (uint64_t)df[d] * (dl[d] + DEXT[d]) + 4 * (df[d] > 0);
+        fx += (uint64_t)df[d] * (5 + DEXT[d]);
+    }
+    return fixed && fx < bits ? fx : bits;
 }
 
 static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *df) {
@@ -334,8 +339,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
 }
 
 #define CHUNK 256
-static int mix = 16, again;   /* the entropy share of a price in 1/32 bit; a second last pass */
-static int slide;   /* also slide the block boundaries */
+static int mix = 16, again;   /* entropy share of a price, in 1/32 bit; a second last pass */
 /* Grow a block by a chunk while that is cheaper than a block of its own, merge neighbours while one block is
    cheaper than two, then slide the boundaries. Gives the block count, each block's start token (and the end) and counts. */
 static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], uint32_t (*dc)[30]) {
@@ -381,7 +385,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
             if (k) k--;
         } else k++;
     }
-    if (slide) for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
+    for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
         for (int step = 128; step >= 1; step /= 2)
             for (int dir = -1, moved = 1; moved || dir < 0;) {
                 if (!moved) { dir = 1; moved = 1; }
@@ -596,7 +600,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
     for (int c = 0; c < 29; c++)
         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
 
-    slide = 1;
+    fixed = second > 1;
     Token *all = e.tok;
     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
     for (size_t i = 0; i < n;) {
@@ -617,7 +621,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
     }
     if (have) emit(&e, in[n - 1], 0);
     if (passes) e.nt = optimal(&e, all, e.nt, chain < 512 ? chain : 512, nice, passes);
-    if (second) {   /* a re-priced last pass, kept if the estimate shrinks */
+    if (second & 1) {   /* a re-priced last pass, kept if the estimate shrinks */
         Token *keep = malloc(sizeof(Token) * (e.nt + 1));
         int kept = e.nt;
         if (keep) memcpy(keep, all, sizeof(Token) * kept);
