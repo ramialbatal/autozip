@@ -316,7 +316,7 @@ static int fixed;   /* price a block as fixed too */
 /* Estimated bits of one block: codes, extra bits, about 4 bits per used symbol (or the fixed code, if fixed). */
 static uint64_t cost(const uint32_t *lf, const uint32_t *df) {
     uint8_t ll[288], dl[30];
-    uint64_t bits = 17, fx = 3;
+    uint64_t bits = 10, fx = 3;
     lengths(lf, 286, 15, ll);
     lengths(df, 30, 15, dl);
     for (int s = 0; s < 286; s++) {
