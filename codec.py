@@ -542,7 +542,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
                 for (size_t k = off[i]; k < off[i + 1]; k++)
                     for (; l <= hit[k].len; l++) {
                         uint32_t c = base + lc[l] + dc[dcode(hit[k].dist)];
-                        if (c < best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = hit[k].dist; }
+                        if (c <= best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = hit[k].dist; }
                     }
                 continue;
             }

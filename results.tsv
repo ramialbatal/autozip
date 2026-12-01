@@ -170,3 +170,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.978514	5.484	6.210	6.242	1.96	3.18	5.54	keep	write_block: up to 8 rounds of short-match-to-literal cleanup (was 4), all levels
 2026-12-01					1.96	3.31		fail	block boundary slide: first step 256 tokens (was 128), all levels
 2026-12-01	5.977898	5.484	6.210	6.240	1.98	3.24	5.52	discard	max: nice 160 (was 128) with chain 230 (was 250), deeper search inside long matches paid by a shorter chain
+2026-12-01	5.978661	5.484	6.214	6.238	1.97	3.20	5.58	keep	optimal parse: on a price tie a match replaces the earlier path (<= not <) in the cached-match passes, all levels
