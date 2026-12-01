@@ -18,7 +18,7 @@ import tempfile
 # previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
 # the search, and at most `chain` earlier positions are tried.
 LEVELS = {
-    'fast': (8, 258, 24, 80, 1),
+    'fast': (8, 258, 32, 80, 1),
     'normal': (32, 258, 56, 512, 2),
     'max': (32, 258, 258, 240, 4),
 }
