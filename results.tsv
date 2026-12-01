@@ -228,3 +228,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.982340	5.509	6.196	6.242	1.89	3.14	5.34	discard	max: distance prices weigh entropy 12/32 (was 8/32) in the optimal parse, normal keeps 16/32
 2026-12-01	5.990537	5.509	6.196	6.267	1.93	3.03	5.08	discard	normal and max: write_block cleanup also trims a match's last three or first three bytes into literals when cheaper under the block's code
 2026-12-01	5.987495	5.509	6.207	6.246	1.94	2.95	5.08	discard	optimal parse: an unused literal or length symbol is priced 8 bits (was 9), all levels
+2026-12-01	5.990861	5.509	6.196	6.267	1.88	3.24	5.21	keep	header variant 14: also give each unused distance code between two used ones count 1 (was literals only), all levels

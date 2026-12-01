@@ -274,7 +274,7 @@ static void write_block(Enc *e, int final) {
         uint32_t flat = v == 5 ? 256 : v == 6 ? 64 : v == 7 ? 16 : 1u << 31; /* v 8 to 12: capped */
         int cap = v == 13 ? 15 : v > 7 ? v > 11 ? 12 : v > 10 ? 10 : 29 - 2 * v : 15;
         for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? (v == 13 && s > 0 && s < 255 && lf[s - 1] && lf[s + 1]) : v == 13 ? lf[s] : v > 4 ? lf[s] + tot / flat : 1u << (int)(log2(lf[s]) + bias);
-        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? 0 : v > 4 ? df[d] + tot / flat : 1u << (int)(log2(df[d]) + bias);
+        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? (v == 13 && d > 0 && d < 29 && df[d - 1] && df[d + 1]) : v > 4 ? df[d] + tot / flat : 1u << (int)(log2(df[d]) + bias);
         if (part == 1) memcpy(ll2, ll, 286); else lengths(sl, 286, cap, ll2);
         if (part == 2) memcpy(dl2, dl, 30); else lengths(sd, 30, cap, dl2);
         if (!memcmp(ll2, ll, 286) && !memcmp(dl2, dl, 30)) continue;
