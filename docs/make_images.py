@@ -72,27 +72,41 @@ def arrow_defs(t):
 
 
 def banner():
-    """The wordmark on a dark card, with a pixel zipper: open at the top, closed below the slider."""
-    body = ['<defs><linearGradient id="teeth" x1="0" y1="0" x2="0" y2="1">'
+    """The wordmark on a dark card, with a zipper arrow from its a to its z: from a to z, smaller."""
+    size, base, gap = 140, 196, -3
+    advance = {'a': .556, 'u': .611, 't': .333, 'o': .611, 'z': .5, 'i': .278, 'p': .611}  # Helvetica Bold, in em
+    xs, x = [], 600 - (sum(advance.values()) * size + gap * 6) / 2  # where each letter lands, roughly, in any font
+    for ch in 'autozip':
+        xs.append(x)
+        x += advance[ch] * size + gap
+    a_mid, z_mid = xs[0] + advance['a'] * size * 0.45, xs[4] + advance['z'] * size * 0.55
+    body = ['<defs><linearGradient id="teeth" x1="0" y1="0" x2="1" y2="1">'
             '<stop offset="0" stop-color="#e2c5ff"/><stop offset="1" stop-color="#8250df"/></linearGradient>'
             '<linearGradient id="word" x1="0" y1="0" x2="1" y2="0">'
             '<stop offset="0" stop-color="#d2a8ff"/><stop offset="1" stop-color="#a371f7"/></linearGradient></defs>',
-            '<rect width="1200" height="360" rx="20" fill="#0d1117"/>']
-    pitch, size, x0, y0, c = 21, 17, 228, 44, 5
-    white = {(col, 4) for col in range(c - 2, c + 3)} | {(col, 5) for col in range(c - 1, c + 2)} | {(c, 6), (c, 7)}
-    squares = {}  # (column, row): colour
-    for row in range(4):  # open: the two sides part in a V
-        d = 4 - row
-        squares[(c - 1 - d, row)] = squares[(c + 1 + d, row)] = 'url(#teeth)'
-    for row in range(6, 13):  # closed: the teeth interlock
-        for col in ((c - 1, c) if row % 2 == 0 else (c, c + 1)):
-            squares[(col, row)] = 'url(#teeth)'
-    squares.update({cell: '#ffffff' for cell in white})  # the slider and its pull tab
-    for (col, row), colour in sorted(squares.items()):
-        body.append(f'<rect x="{x0 + col * pitch}" y="{y0 + row * pitch}" width="{size}" height="{size}" rx="3.5" fill="{colour}"/>')
-    body.append('<text x="508" y="200" font-size="128" font-weight="800" letter-spacing="-3" fill="#f0f6fc">auto'
-                '<tspan fill="url(#word)">zip</tspan></text>')
-    body.append('<text x="514" y="256" font-size="30" fill="#9198a1">smaller zip files, found by AI agents</text>')
+            '<rect width="1200" height="360" rx="20" fill="#0d1117"/>',
+            f'<text x="600" y="{base}" text-anchor="middle" font-size="{size}" font-weight="800" letter-spacing="{gap}" '
+            'fill="#f0f6fc">auto<tspan fill="url(#word)">zip</tspan></text>']
+
+    def along(t):  # a smile from under the a up to under the z
+        return a_mid + (z_mid - a_mid) * t, base + 30 + 30 * 4 * t * (1 - t) - 14 * t
+
+    t, i = 0.02, 0
+    while t < 0.9:  # the teeth pack tighter on the way to the z
+        (x, y), (x2, y2) = along(t), along(t + 0.01)
+        angle = math.atan2(y2 - y, x2 - x)
+        off = 4.5 if i % 2 else -4.5  # alternate sides, like interlocked teeth
+        x, y = x - math.sin(angle) * off, y + math.cos(angle) * off
+        body.append(f'<rect x="{x - 6:.1f}" y="{y - 6:.1f}" width="12" height="12" rx="2.6" fill="url(#teeth)" '
+                    f'transform="rotate({math.degrees(angle):.1f} {x:.1f} {y:.1f})"/>')
+        t, i = t + 0.075 * (1 - t * 0.75), i + 1
+    x, y = along(0.9)
+    tip, angle = (x + 16, y - 14), math.radians(-50)  # the arrowhead points up at the z
+    head = [(20, 0), (-7, -14), (-7, 14)]
+    points = ' '.join(f'{tip[0] + u * math.cos(angle) - v * math.sin(angle):.1f},{tip[1] + u * math.sin(angle) + v * math.cos(angle):.1f}'
+                      for u, v in head)
+    body.append(f'<polygon points="{points}" fill="#ffffff"/>')
+    body.append('<text x="600" y="318" text-anchor="middle" font-size="30" fill="#9198a1">smaller zip files, found by AI agents</text>')
     return svg(1200, 360, body, 'autozip: smaller zip files, found by AI agents')
 
 
