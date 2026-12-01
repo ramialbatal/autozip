@@ -37,3 +37,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01					1.70	3.63		fail	normal: three optimal-parse passes (was 2); the extra pass reads cached matches
 2026-12-01	4.539674	3.413	4.349	5.857	1.71	3.10	5.39	keep	write_block: up to 4 rounds of short-match-to-literal cleanup (was 2), all levels
 2026-12-01	4.540570	3.413	4.350	5.859	1.64	3.14	5.44	keep	length-limited Huffman: cap depths and repair the Kraft sum (lengthen cheapest, shorten commonest) instead of halving counts and rebuilding
+2026-12-01					1.70	3.94		fail	keep the best optimal-parse pass (smallest estimated size by split blocks) instead of the last, all levels with 2+ passes

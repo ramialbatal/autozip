@@ -1,0 +1,36 @@
+diff --git a/codec.py b/codec.py
+index 9782949..496c4eb 100644
+--- a/codec.py
++++ b/codec.py
+@@ -435,6 +435,10 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+     /* Matches found in the first pass: each position's (length, distance) steps, read by later passes. */
+     size_t *off = malloc(sizeof(size_t) * (n + 2)), used = 0, room = 1 << 20;
+     Token *hit = malloc(sizeof(Token) * room);
++    Token *keep = malloc(sizeof(Token) * (n + 1));   /* the cheapest pass so far, by estimated size */
++    uint64_t keep_bits = ~0ull;
++    int keep_total = total;
++    if (!keep) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+     if (!best || !pl || !pd || !res || !off || !hit) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+     for (int pass = 0; pass < passes; pass++) {
+         /* The last pass at max prices each block with its own symbol counts (the blocks the previous parse would get);
+@@ -536,7 +540,20 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             if (!all[j].dist) all[j].len = e->in[at];
+             at += all[j].dist ? all[j].len : 1;
+         }
++        if (passes > 1) {
++            int mb = total / CHUNK + 1, *ct = malloc(sizeof(int) * (mb + 1));
++            uint32_t (*bl)[288] = malloc(sizeof(uint32_t[288]) * mb), (*bd)[30] = malloc(sizeof(uint32_t[30]) * mb);
++            if (ct && bl && bd) {
++                int nb = split(e, all, total, ct, bl, bd);
++                uint64_t bits = 0;
++                for (int b = 0; b < nb; b++) bits += cost(bl[b], bd[b]);
++                if (bits < keep_bits) { keep_bits = bits; keep_total = total; memcpy(keep, all, sizeof(Token) * total); }
++            }
++            free(ct); free(bl); free(bd);
++        }
+     }
++    if (passes > 1 && keep_bits != ~0ull) { total = keep_total; memcpy(all, keep, sizeof(Token) * total); }
++    free(keep);
+     free(best); free(pl); free(pd); free(res); free(off); free(hit);
+     return total;
+ }
