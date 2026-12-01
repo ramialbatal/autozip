@@ -1,0 +1,52 @@
+diff --git a/codec.py b/codec.py
+index 319280a..b21ebfe 100644
+--- a/codec.py
++++ b/codec.py
+@@ -20,7 +20,7 @@ import tempfile
+ LEVELS = {
+     'fast': (8, 258, 24, 32, 1),
+     'normal': (32, 258, 32, 512, 2),
+-    'max': (32, 258, 258, 128, 4),
++    'max': (32, 258, 258, 192, 4),
+ }
+ 
+ C_SOURCE = r"""
+@@ -420,6 +420,18 @@ static void write_all(Enc *e, Token *all, int total) {
+     free(cut); free(lc); free(dc);
+ }
+ 
++static int match_len(const uint8_t *a, const uint8_t *b, int most) {   /* common prefix length, 8 bytes at a time */
++    int len = 0;
++    for (; len + 8 <= most; len += 8) {
++        uint64_t x, y;
++        memcpy(&x, a + len, 8);
++        memcpy(&y, b + len, 8);
++        if (x != y) return len + (__builtin_ctzll(x ^ y) >> 3);
++    }
++    while (len < most && a[len] == b[len]) len++;
++    return len;
++}
++
+ static uint32_t hash(const uint8_t *p) { return ((uint32_t)p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u >> (32 - HBITS); }
+ 
+ static void insert(Enc *e, size_t i) {
+@@ -437,8 +449,7 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+     for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && chain-- > 0; c = e->prev[c & (WSIZE - 1)]) {
+         const uint8_t *b = e->in + c;
+         if (b[best] != a[best]) continue;   /* cannot be longer than the best so far */
+-        int len = 0;
+-        while (len < most && a[len] == b[len]) len++;
++        int len = match_len(a, b, most);
+         if (len > best) {
+             best = len;
+             *dist = (int)(i - c);
+@@ -527,8 +538,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && left-- > 0; c = e->prev[c & (WSIZE - 1)]) {
+                 const uint8_t *b = e->in + c;
+                 if (top >= MINLEN && b[top] != a[top]) continue;   /* cannot give a longer length */
+-                int len = 0;
+-                while (len < most && a[len] == b[len]) len++;
++                int len = match_len(a, b, most);
+                 for (; top < len; top++) md[top + 1] = (uint16_t)(i - c);
+                 if (len == most) break;
+             }

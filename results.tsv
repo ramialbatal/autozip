@@ -58,3 +58,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.290243	4.266	5.639	5.965	1.53	2.85	4.71	discard	faster lengths(): sort single 64-bit keys (count then symbol) instead of comparing through the symbol index; same output, less time at all levels
 2026-12-01	5.290243	4.266	5.639	5.965	1.56	2.84	4.85	discard	lengths(): drop the loop that never repeated and sort packed 64-bit (count, symbol) keys once; same output, shorter and faster, all levels
 2026-12-01	5.286479	4.266	5.639	5.954	1.79	3.09	5.67	discard	max: the last two optimal-parse passes (was the last only) price each block with its own symbol counts
+2026-12-01	5.294708	4.266	5.639	5.979	1.80	2.97	5.79	fail	faster match length (8 bytes at a time) in both match searches, with max chain 192 (was 128) using the saved time
