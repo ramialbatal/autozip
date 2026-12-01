@@ -1,0 +1,30 @@
+diff --git a/codec.py b/codec.py
+index 3876cd6..b4dcaae 100644
+--- a/codec.py
++++ b/codec.py
+@@ -16,7 +16,7 @@ import tempfile
+ LEVELS = {
+     'fast': (8, 24, 56, 96, 1, 0),
+     'normal': (32, 258, 64, 448, 4, 0),
+-    'max': (32, 258, 128, 280, 4, 1),
++    'max': (32, 258, 128, 280, 3, 1),
+ }
+ 
+ C_SOURCE = r"""
+@@ -617,13 +617,13 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+     }
+     if (have) emit(&e, in[n - 1], 0);
+     if (passes) e.nt = optimal(&e, all, e.nt, chain < 512 ? chain : 512, nice, passes);
+-    if (second) {   /* a re-priced last pass, kept if the estimate shrinks */
++    for (int m = 8; second && m <= 12; m += 4) {   /* re-priced last passes */
+         Token *keep = malloc(sizeof(Token) * (e.nt + 1));
+         int kept = e.nt;
+         if (keep) memcpy(keep, all, sizeof(Token) * kept);
+         uint64_t before = keep ? total_cost(&e, all, kept) : 0;
+-        mix = 8; again = 1;
+-        if (keep) e.nt = optimal(&e, all, kept, chain * 4, nice, 1);
++        mix = m; again = 1;
++        if (keep) e.nt = optimal(&e, all, kept, chain * 3, nice, 1);
+         if (keep && total_cost(&e, all, e.nt) >= before) { memcpy(all, keep, sizeof(Token) * kept); e.nt = kept; }
+         free(keep);
+     }
