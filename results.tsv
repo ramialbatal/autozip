@@ -238,3 +238,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	6.039513	5.581	6.226	6.311	1.94	3.25	5.51	keep	block split: after merging, try splitting each block at its quarter points when two blocks are estimated cheaper, then slide, all levels
 2026-12-01	6.036945	5.591	6.247	6.273	1.90	3.11	5.27	discard	block split: after a quarter-point split succeeds, try the first half again so a block can split repeatedly, all levels
 2026-12-01	6.040589	5.588	6.253	6.280	1.94	3.44	5.48	fail	block split: after merging, try splitting each block at its eighth points (was quarter points) when two blocks are estimated cheaper, all levels
+2026-12-01	6.053597	5.598	6.261	6.302	1.99	3.23	5.75	fail	block split: run the quarter-point split and the boundary slide twice, so blocks made by the first slide can split again, all levels

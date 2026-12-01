@@ -1,0 +1,20 @@
+diff --git a/codec.py b/codec.py
+index 424669c..7865b8d 100644
+--- a/codec.py
++++ b/codec.py
+@@ -412,6 +412,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+             if (k) k--;
+         } else k++;
+     }
++    for (int round = 0; round < 2; round++) {
+     for (int k = 0; k < nb && nb < total / CHUNK + 1; k++) {   /* try splitting a block at its quarter points */
+         int a = cut[k], n = cut[k + 1] - a, best_at = 0;
+         uint64_t best_cost = cost(lc[k], dc[k]);
+@@ -456,6 +457,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+                     moved = 1;
+                 } else if (dir < 0) { dir = 1; moved = 1; } else break;
+             }
++    }
+     return nb;
+ }
+ 
