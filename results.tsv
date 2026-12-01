@@ -100,3 +100,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.781995	5.193	6.059	6.094	1.87	2.82	4.79	keep	normal: chain 448 (was 384) with three optimal-parse passes, using remaining time room
 2026-12-01	5.765994	5.193	6.059	6.046	1.81	2.86	5.08	discard	max: 5 optimal-parse passes with chain 200 (was 4 with 240), trading depth for an extra pass
 2026-12-01	5.802219	5.193	6.120	6.094	1.81	3.21	4.83	keep	normal: four optimal-parse passes (was 3), so the last prices each block with its own counts as max does; chain 448 kept
+2026-12-01	5.808296	5.193	6.120	6.112	1.82	3.11	2.91	keep	max: nice 128 (was 258) so matches of 128+ bytes are taken whole, with chain 280 (was 240) using the time saved
