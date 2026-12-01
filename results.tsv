@@ -81,3 +81,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.458078	4.565	5.819	5.990	1.86	3.01	5.05	keep	hash table of 16 bits (was 15) so chains hold fewer colliding positions, all levels
 2026-12-01	5.454590	4.554	5.819	5.990	1.86	3.04	4.99	discard	hash table of 17 bits (was 16) so chains hold fewer colliding positions, all levels
 2026-12-01	5.458078	4.565	5.819	5.990	1.86	3.00	5.04	keep	refactor: one loop for the three header-variant searches plus a bits() helper; same output, shorter code
+2026-12-01	5.451257	4.570	5.839	5.944	1.89	3.03	5.13	discard	optimal parse prices in 1/64 bit (was 1/32) for finer entropy prices, all levels
