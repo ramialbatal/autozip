@@ -217,3 +217,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.990264	5.509	6.195	6.267	1.94	3.20	5.47	keep	normal and max: write_block cleanup also trims a match's first two bytes into literals when cheaper under the block's code
 2026-12-01	5.990264	5.509	6.195	6.267	1.88	2.99	5.26	discard	write_block cleanup: up to 14 rounds (was 9) of turning short matches into literals and trimming, all levels
 2026-12-01					2.05			fail	length-limited Huffman by package-merge (optimal) instead of cap and repair, all levels
+2026-12-01	5.987311	5.506	6.192	6.264	1.98	3.20	5.18	discard	header variants: 14th count variant, flatten by adding 1/1024 of the block's token count to each used symbol, all levels
