@@ -106,3 +106,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.829532	5.214	6.162	6.113	1.80	3.09	3.02	keep	optimal parse prices: average of the entropy price and the block's real Huffman code length, all levels
 2026-12-01	5.838877	5.214	6.162	6.141	1.84	3.16	2.98	keep	optimal parse prices: literal and length codes unused by the previous pass priced at 10 bits (was 13), all levels
 2026-12-01	5.839319	5.214	6.159	6.145	1.81	3.09	2.90	keep	optimal parse prices: literal and length codes unused by the previous pass priced at 9 bits (was 10), all levels
+2026-12-01	5.840686	5.213	6.164	6.145	1.82	3.18	2.89	keep	optimal parse prices: distance codes unused by the previous pass priced at 7 bits (was 8), all levels
