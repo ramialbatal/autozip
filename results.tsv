@@ -152,3 +152,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.961649	5.483	6.182	6.219	1.94	3.14	5.74	fail	normal: lazy 128 (was 258) so the lazy start parse stops looking for a better match after a 128-byte match
 2026-12-01	5.962274	5.483	6.182	6.221	1.99	3.22	5.73	fail	max: good 16 (was 32) so the lazy start parse cuts the chain sooner after a 16-byte match
 2026-12-01					1.96	3.30		fail	normal: five optimal-parse passes (was 4) with chain 400 (was 448), paying for the extra pass
+2026-12-01	5.964381	5.492	6.182	6.219	1.98	3.25	5.71	fail	fast: nice 64 (was 56) so matches of 56 to 63 bytes are still searched inside
