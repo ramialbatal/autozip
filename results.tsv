@@ -199,3 +199,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.989928	5.509	6.195	6.266	1.92	3.23	5.60	discard	dynamic header: one more code variant from counts flattened by adding total/4 (was 256, 64, 16 as the flattest), all levels
 2026-12-01	5.989928	5.509	6.195	6.266	1.97	3.15	5.44	discard	no note
 2026-12-01	5.989928	5.509	6.195	6.266	2.00	3.15	5.71	fail	normal: good 24 (was 32; 16 was tried) so the lazy start parse cuts the chain after a 24-byte match
+2026-12-01	5.979128	5.476	6.195	6.266	1.87	3.22	5.36	discard	fast: good 12 (was 8; 6 and 4 were tried) so the lazy start parse cuts the chain later after a 12-byte match
