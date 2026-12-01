@@ -95,3 +95,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.722570	5.186	5.877	6.104	1.85	2.78	4.91	discard	normal: chain 640 (was 512) with nice 64, using remaining time room
 2026-12-01	5.723442	5.186	5.880	6.104	1.81	2.86	4.96	discard	normal: good 16 (was 32) so the lazy chain walk is cut to a quarter sooner
 2026-12-01	5.717560	5.186	5.885	6.082	1.80	2.84	4.82	discard	max: chain 272 (was 240) for lazy start and optimal parse search, using remaining time room
+2026-12-01	5.725755	5.193	5.891	6.094	1.82	2.79	4.85	keep	block boundary slide: shrinking steps go down to 4 tokens (was 16), all levels
