@@ -343,6 +343,7 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
 }
 
 #define CHUNK 256
+static int slide;   /* set at max: also slide the block boundaries */
 /* Cut the tokens into chunks and grow a block by a chunk while that is cheaper than a block of its own.
    Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead).
    Gives the block count, the token index where each block starts (and the end), and each block's symbol counts. */
@@ -389,6 +390,25 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
             if (k) k--;
         } else k++;
     }
+    if (slide) for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
+        for (int step = 128; step >= 16; step /= 2)
+            for (int dir = -1, moved = 1; moved || dir < 0;) {
+                if (!moved) { dir = 1; moved = 1; }
+                int at = cut[k + 1] + dir * step;
+                moved = 0;
+                if (at <= cut[k] || at >= cut[k + 2]) { if (dir > 0) break; dir = 1; moved = 1; continue; }
+                uint32_t mf[288] = {0}, md[30] = {0}, af[288], ad[30], bf[288], bd[30];
+                if (dir < 0) count_tokens(e, all + at, cut[k + 1] - at, mf, md);
+                else count_tokens(e, all + cut[k + 1], at - cut[k + 1], mf, md);
+                for (int s = 0; s < 288; s++) { af[s] = lc[k][s] + dir * (int)mf[s]; bf[s] = lc[k + 1][s] - dir * (int)mf[s]; }
+                for (int d = 0; d < 30; d++) { ad[d] = dc[k][d] + dir * (int)md[d]; bd[d] = dc[k + 1][d] - dir * (int)md[d]; }
+                if (cost(af, ad) + cost(bf, bd) < cost(lc[k], dc[k]) + cost(lc[k + 1], dc[k + 1])) {
+                    memcpy(lc[k], af, sizeof af); memcpy(dc[k], ad, sizeof ad);
+                    memcpy(lc[k + 1], bf, sizeof bf); memcpy(dc[k + 1], bd, sizeof bd);
+                    cut[k + 1] = at;
+                    moved = 1;
+                } else if (dir < 0) { dir = 1; moved = 1; } else break;
+            }
     return nb;
 }
 
@@ -575,6 +595,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
     for (int c = 0; c < 29; c++)
         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
 
+    slide = passes > 3;
     Token *all = e.tok;
     int have = 0, prev_len = 0, prev_dist = 0;   /* a match found at i - 1 and not yet sent */
     for (size_t i = 0; i < n;) {
