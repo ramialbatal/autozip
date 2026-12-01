@@ -1,0 +1,21 @@
+diff --git a/codec.py b/codec.py
+index bb2d090..c5c6463 100644
+--- a/codec.py
++++ b/codec.py
+@@ -657,6 +657,16 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+         mix = 6; again = 1;
+         if (keep) e.nt = optimal(&e, all, kept, chain * 4, nice, 1);
+         if (keep && total_cost(&e, all, e.nt) >= before) { memcpy(all, keep, sizeof(Token) * kept); e.nt = kept; }
++        if (keep && second > 2) {   /* perturb the prices (more entropy, less real code length) and keep the pass if it shrinks */
++            Token *now = malloc(sizeof(Token) * (e.nt + 1));
++            int nk = e.nt;
++            if (now) memcpy(now, all, sizeof(Token) * nk);
++            uint64_t cur = now ? total_cost(&e, all, nk) : 0;
++            mix = 12; dmix = 14;
++            if (now) e.nt = optimal(&e, all, nk, chain / 4, nice, 1);
++            if (now && total_cost(&e, all, e.nt) >= cur) { memcpy(all, now, sizeof(Token) * nk); e.nt = nk; }
++            free(now);
++        }
+         free(keep);
+     }
+     write_all(&e, all, e.nt);
