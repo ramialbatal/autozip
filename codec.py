@@ -243,13 +243,13 @@ static void write_block(Enc *e, int final) {
     uint64_t body = bits(lf, df, ll, dl);
     uint32_t tot = 0;
     for (int s = 0; s < 286; s++) tot += lf[s];
-    for (int part = 0; part < 3; part++) for (int v = 0; v < 7; v++) {   /* round each log2 up, down or to the nearest, or between */
+    for (int part = 0; part < 3; part++) for (int v = 0; v < 8; v++) {   /* round each log2 up, down or to the nearest, or between */
         uint32_t sl[288] = {0}, sd[30] = {0};
         uint8_t ll2[288] = {0}, dl2[30], rs2[318], rx2[318], cl2[19];
         int hl2, hd2, hc2, nr2;
         double bias = v == 0 ? 0.5 : v == 1 ? 0.0 : v == 2 ? 1.0 : v == 3 ? 0.25 : 0.75;
-        for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? 0 : v > 4 ? lf[s] + tot / (v == 5 ? 256 : 64) : 1u << (int)(log2(lf[s]) + bias);
-        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? 0 : v > 4 ? df[d] + tot / (v == 5 ? 256 : 64) : 1u << (int)(log2(df[d]) + bias);
+        for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? 0 : v > 4 ? lf[s] + tot / (v == 5 ? 256 : v == 6 ? 64 : 16) : 1u << (int)(log2(lf[s]) + bias);
+        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? 0 : v > 4 ? df[d] + tot / (v == 5 ? 256 : v == 6 ? 64 : 16) : 1u << (int)(log2(df[d]) + bias);
         if (part == 1) memcpy(ll2, ll, 286); else lengths(sl, 286, 15, ll2);
         if (part == 2) memcpy(dl2, dl, 30); else lengths(sd, 30, 15, dl2);
         if (!memcmp(ll2, ll, 286) && !memcmp(dl2, dl, 30)) continue;
