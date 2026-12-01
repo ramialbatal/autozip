@@ -57,3 +57,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.288670	4.262	5.639	5.965	1.82	3.08	5.24	discard	fast: good 16 (was 8) so the lazy chain walk is cut to a quarter less often
 2026-12-01	5.290243	4.266	5.639	5.965	1.53	2.85	4.71	discard	faster lengths(): sort single 64-bit keys (count then symbol) instead of comparing through the symbol index; same output, less time at all levels
 2026-12-01	5.290243	4.266	5.639	5.965	1.56	2.84	4.85	discard	lengths(): drop the loop that never repeated and sort packed 64-bit (count, symbol) keys once; same output, shorter and faster, all levels
+2026-12-01	5.286479	4.266	5.639	5.954	1.79	3.09	5.67	discard	max: the last two optimal-parse passes (was the last only) price each block with its own symbol counts
