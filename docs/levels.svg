@@ -46,9 +46,9 @@
 <text x="735.1" y="122.4" text-anchor="end" font-size="13" fill="#1f2328">zopfli (Google)</text>
 <circle cx="175.1" cy="254.0" r="7" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
 <text x="175.1" y="241.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328">fast</text>
-<circle cx="268.4" cy="213.8" r="7" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
-<text x="268.4" y="200.8" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328">normal</text>
-<circle cx="386.3" cy="151.3" r="7" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
-<text x="386.3" y="138.3" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328">max</text>
+<circle cx="267.3" cy="213.8" r="7" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<text x="267.3" y="200.8" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328">normal</text>
+<circle cx="379.9" cy="151.3" r="7" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<text x="379.9" y="138.3" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328">max</text>
 <circle cx="604" cy="81" r="6" fill="#8250df"/><text x="615" y="85.5" font-size="12.5" fill="#1f2328">autozip</text><circle cx="679" cy="81" r="5" fill="none" stroke="#afb8c1" stroke-width="2.2"/><text x="690" y="85.5" font-size="12.5" fill="#1f2328">other encoders</text>
 </svg>

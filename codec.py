@@ -180,7 +180,7 @@ static void write_block(Enc *e, int final) {
     uint64_t hbits = ~0ull;
     uint8_t brs[318], brx[318], bcl[19];
     int bnr = 0, bhclen = 19;
-    for (int mode = 0; mode < 4; mode++) {
+    for (int mode = 0; mode < 8; mode++) {
         nr = 0;
         for (int i = 0; i < na;) {   /* run-length code the code lengths: 16 repeats the last, 17 and 18 send zeros */
             int v = all[i], run = 1;
@@ -188,7 +188,9 @@ static void write_block(Enc *e, int final) {
             i += run;
             if (v) { rs[nr] = v; rx[nr++] = 0; run--; }
             while (run >= 3 && (v ? mode & 1 : mode & 2)) {
-                int r = v ? (run < 6 ? run : 6) : (run < 138 ? run : 138), s = v ? 16 : r >= 11 ? 18 : 17;
+                int r = v ? (run < 6 ? run : 6) : (run < 138 ? run : 138);
+                if ((mode & 4) && run - r > 0 && run - r < 3 && run - 3 >= 3) r = run - 3;   /* split 7 as 4 plus 3: no lone length left */
+                int s = v ? 16 : r >= 11 ? 18 : 17;
                 rs[nr] = s;
                 rx[nr++] = r - (s == 18 ? 11 : 3);
                 run -= r;

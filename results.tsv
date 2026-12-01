@@ -26,3 +26,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	4.437094	3.266	4.284	5.761	1.71	3.22	5.04	keep	fast: chain 12 (was 8) for lazy start and optimal parse search
 2026-12-01	4.509904	3.382	4.344	5.803	1.63	3.27	5.45	keep	optimal parse: price symbols by entropy (log2 of share, in 1/16 bit) instead of whole-bit Huffman code lengths, all levels
 2026-12-01	4.517678	3.406	4.344	5.803	1.69	3.28	5.29	keep	fast: chain 16 and nice 24 (was 12 and 32) for lazy start and optimal parse search
+2026-12-01	4.517850	3.406	4.344	5.804	1.69	3.26	5.18	keep	dynamic header: also try splitting a long code-length run (7 as 4 plus 3) so no lone length is left over, all levels
