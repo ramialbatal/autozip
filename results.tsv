@@ -78,3 +78,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.452755	4.562	5.819	5.977	1.87	3.07	4.92	keep	normal: nice 56 (was 48), between 48 and the failed 64
 2026-12-01	5.456081	4.562	5.819	5.987	1.90	3.09	4.91	keep	max: chain 168 (was 144; 192 failed on time) for lazy start and optimal parse search
 2026-12-01	5.454424	4.562	5.819	5.982	1.85	3.03	5.21	discard	max: chain 180 (was 168; 192 failed on time) for lazy start and optimal parse search
+2026-12-01	5.458078	4.565	5.819	5.990	1.86	3.01	5.05	keep	hash table of 16 bits (was 15) so chains hold fewer colliding positions, all levels
