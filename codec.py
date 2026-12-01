@@ -233,6 +233,12 @@ static void write_block(Enc *e, int final) {
                 mine[m++] = (Token){(uint16_t)(t.len - 1), t.dist};   /* the last byte is cheaper as a literal */
                 mine[m++] = (Token){e->in[at + t.len - 1], 0};
                 changed = 1;
+            } else if (trim && t.dist && t.len > MINLEN && ll[257 + c] && ll[e->in[at]] &&
+                       ll[257 + e->lcode[t.len - 1]] && dl[d] &&
+                       ll[257 + e->lcode[t.len - 1]] + LEXT[e->lcode[t.len - 1]] + ll[e->in[at]] < ll[257 + c] + LEXT[c]) {
+                mine[m++] = (Token){e->in[at], 0};   /* the first byte is cheaper as a literal */
+                mine[m++] = (Token){(uint16_t)(t.len - 1), t.dist};
+                changed = 1;
             } else mine[m++] = t;
             at += t.dist ? t.len : 1;
         }
