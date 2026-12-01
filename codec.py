@@ -412,6 +412,31 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
             if (k) k--;
         } else k++;
     }
+    for (int k = 0; k < nb && nb < total / CHUNK + 1; k++) {   /* try splitting a block at its quarter points */
+        int a = cut[k], n = cut[k + 1] - a, best_at = 0;
+        uint64_t best_cost = cost(lc[k], dc[k]);
+        uint32_t bf[288], bd[30], af[288], ad[30], pf[288], pd[30];
+        for (int q = 1; q < 4 && n >= 8; q++) {
+            int at = a + n * q / 4;
+            memset(af, 0, sizeof af); memset(ad, 0, sizeof ad);
+            count_tokens(e, all + a, at - a, af, ad);
+            af[256] = 1;
+            for (int s = 0; s < 288; s++) pf[s] = lc[k][s] + (s == 256) - af[s];
+            for (int d = 0; d < 30; d++) pd[d] = dc[k][d] - ad[d];
+            uint64_t c = cost(af, ad) + cost(pf, pd);
+            if (c < best_cost) { best_cost = c; best_at = at; memcpy(bf, af, sizeof bf); memcpy(bd, ad, sizeof bd); }
+        }
+        if (!best_at) continue;
+        for (int s = 0; s < 288; s++) pf[s] = lc[k][s] + (s == 256) - bf[s];
+        for (int d = 0; d < 30; d++) pd[d] = dc[k][d] - bd[d];
+        memmove(lc + k + 2, lc + k + 1, sizeof(uint32_t[288]) * (nb - k - 1));
+        memmove(dc + k + 2, dc + k + 1, sizeof(uint32_t[30]) * (nb - k - 1));
+        memmove(cut + k + 2, cut + k + 1, sizeof(int) * (nb - k));
+        memcpy(lc[k], bf, sizeof bf); memcpy(dc[k], bd, sizeof bd);
+        memcpy(lc[k + 1], pf, sizeof pf); memcpy(dc[k + 1], pd, sizeof pd);
+        cut[k + 1] = best_at;
+        nb++;
+    }
     for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
         for (int step = 128; step >= 1; step /= 2)
             for (int dir = -1, moved = 1; moved || dir < 0;) {
