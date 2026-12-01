@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index b60010f..8ea8ebf 100644
+--- a/codec.py
++++ b/codec.py
+@@ -558,7 +558,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             }
+             for (int l = MINLEN; l <= top; l++) {
+                 uint32_t c = base + lc[l] + dc[dcode(md[l])];
+-                if (c < best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = md[l]; }
++                if (c <= best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = md[l]; }
+                 if (l == top || md[l + 1] != md[l]) {
+                     if (used == room) {
+                         Token *bigger = realloc(hit, sizeof(Token) * (room *= 2));
