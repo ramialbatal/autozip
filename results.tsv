@@ -179,3 +179,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.972285	5.472	6.214	6.231	1.99	3.16	5.58	discard	fast and max: distance prices weigh entropy 6/32 (was 8/32) against real code length; normal unchanged
 2026-12-01	5.991121	5.512	6.214	6.247	1.93	3.31	5.47	fail	fast: literal and length prices weigh entropy 20/32 (was 16/32) against real code length; normal and max unchanged
 2026-12-01	5.987138	5.500	6.214	6.247	1.94	3.24	5.51	keep	write_block cleanup: matches up to 7 bytes may turn into literals (was 6), all levels
+2026-12-01	5.986482	5.500	6.212	6.247	1.89	3.25	5.46	discard	normal: optimal parse literal and length prices weigh entropy 18/32 (was 16/32), as max does
