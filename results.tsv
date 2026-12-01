@@ -194,3 +194,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.981254	5.481	6.209	6.253	1.91	3.27	5.33	discard	block split cost: fixed part of a dynamic block's header estimate 5 bits (was 10; 17 and 40 were tried), all levels
 2026-12-01	5.988622	5.506	6.195	6.266	1.91	3.23	5.60	discard	fast: lazy 32 (was 24), so the lazy start parse tries lazy matching on longer matches
 2026-12-01	5.979330	5.484	6.205	6.249	1.91	3.23	5.57	discard	block split cost: length symbols (257 and up) cost 3 bits each in the header estimate (literals keep 4), all levels
+2026-12-01	5.981875	5.509	6.195	6.242	1.91	3.18	5.72	fail	max: optimal parse literal and length prices weigh entropy 20/32 (was 18/32); fast and normal unchanged
