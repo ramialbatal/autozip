@@ -4,23 +4,19 @@ compress(data, level) returns a raw DEFLATE stream (RFC 1951) at one of three le
 'fast', 'normal' or 'max'. Each level has its own time budget for all of data/dev (see RESEARCH.md).
 Standard inflate must turn the stream back into exactly `data`, so the output stays a normal zip stream.
 
-v0: the classic algorithm that zip itself uses, written in C. build() compiles C_SOURCE once, before timing.
-1. Find earlier copies of the bytes ahead through hash chains of 3-byte prefixes.
-2. Lazy matching: before taking a match, check whether the next byte starts a longer one.
-3. Every 16,383 tokens, write a block: stored, fixed or dynamic Huffman codes, whichever is smallest.
+v0 was zip's own algorithm in C; build() compiles C_SOURCE once, before timing.
 """
 import ctypes
 import os
 import subprocess
 import tempfile
 
-# Per level, as in zlib's level 9: (good, lazy, nice, chain). A chain walk is cut to a quarter once the
-# previous match is `good` long, a lazy search is skipped once it is `lazy` long, a match of `nice` ends
-# the search, and at most `chain` earlier positions are tried.
+# Per level: (good, lazy, nice, chain, passes, second). good, lazy, nice, chain are zlib's level-9 settings,
+# passes is the optimal-parse passes, second adds a re-priced last pass.
 LEVELS = {
-    'fast': (8, 258, 32, 80, 1),
-    'normal': (32, 258, 64, 448, 4),
-    'max': (32, 258, 128, 280, 4),
+    'fast': (8, 258, 32, 80, 1, 0),
+    'normal': (32, 258, 64, 448, 4, 0),
+    'max': (32, 258, 128, 280, 4, 1),
 }
 
 C_SOURCE = r"""
@@ -41,7 +37,7 @@ static const uint8_t ORDER[19] = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3
 
 typedef struct { uint16_t len, dist; } Token;   /* a literal byte in len when dist is 0, else a match */
 typedef struct { uint8_t *out; size_t cap, pos; uint64_t acc; int n; } Writer;
-typedef struct { uint32_t lit[256], lc[MAXLEN + 1], dc[30]; } Price;   /* bit prices in 1/16 bit for one block */
+typedef struct { uint32_t lit[256], lc[MAXLEN + 1], dc[30]; } Price;   /* prices in 1/32 bit */
 typedef struct {
     const uint8_t *in; size_t n, start, done;   /* the block runs from start to done in the input */
     int32_t *head, *prev; Token *tok; int nt; Writer w; uint8_t lcode[MAXLEN + 1];
@@ -63,9 +59,7 @@ static int dcode(int d) {   /* the distance code: two codes per power of two */
     return 2 * k + ((d - 1) >> (k - 1) & 1);
 }
 
-/* Huffman code lengths of at most limit bits: merge the two rarest symbols until one tree is left.
-   Ties go by symbol, so the same counts always give the same code. If the tree is too deep,
-   halve the counts and build it again. */
+/* Huffman code lengths of at most limit bits. Ties go by symbol, so the same counts always give the same code. */
 static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
     uint32_t c[288], w[576];
     int sym[288], parent[576], depth[576], used = 0;
@@ -104,8 +98,7 @@ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
             if (depth[i] > longest) longest = depth[i];
         }
         if (longest <= limit) return;
-        /* too deep: cap the lengths, then lengthen the cheapest codes until the code fits and
-           shorten the commonest ones while it still fits */
+        /* too deep: cap the lengths, lengthen the cheapest codes until it fits, shorten the commonest while it fits */
         uint32_t full = 1u << limit, kraft = 0;
         for (int i = 0; i < used; i++) {
             if (len[sym[i]] > limit) len[sym[i]] = (uint8_t)limit;
@@ -152,8 +145,7 @@ static void write_tokens(Enc *e, const uint8_t *ll, const uint8_t *dl) {
     put(&e->w, lc[256], ll[256]);
 }
 
-/* The dynamic header for these code lengths: sizes, run-length coded lengths (repeat codes tried in every combination)
-   and the code for them. Returns its size in bits. */
+/* The dynamic header for these code lengths, repeat codes tried in every combination. Returns its size in bits. */
 static uint64_t header(const uint8_t *ll, const uint8_t *dl, int *phlit, int *phdist, int *phclen, int *pnr,
                        uint8_t *brs, uint8_t *brx, uint8_t *bcl) {
     uint8_t cl[19], all[318], rs[318], rx[318];
@@ -164,7 +156,6 @@ static uint64_t header(const uint8_t *ll, const uint8_t *dl, int *phlit, int *ph
     memcpy(all, ll, hlit);
     memcpy(all + hlit, dl, hdist);
     na = hlit + hdist;
-    /* try the header with and without the repeat codes 16 and 17/18 and keep the smallest */
     uint64_t hbits = ~0ull;
     int bnr = 0, bhclen = 19;
     for (int mode = 0; mode < 8; mode++) {
@@ -210,7 +201,7 @@ static uint64_t bits(const uint32_t *lf, const uint32_t *df, const uint8_t *ll, 
 static void write_block(Enc *e, int final) {
     uint32_t lf[288] = {0}, df[30] = {0};
     uint8_t ll[288] = {0}, dl[30], fl[288], fd[30];
-    size_t room = e->done - e->start + 1;   /* private copies, so turning matches into literals can grow them */
+    size_t room = e->done - e->start + 1;   /* private copies: literals can outgrow the matches */
     Token *mine = malloc(sizeof(Token) * room), *old = malloc(sizeof(Token) * room);
     if (mine && old) { memcpy(mine, e->tok, sizeof(Token) * e->nt); e->tok = mine; } else { free(mine); free(old); mine = old = 0; }
     for (int round = 0; round < 5; round++) {
@@ -225,7 +216,7 @@ static void write_block(Enc *e, int final) {
         lengths(lf, 286, 15, ll);
         lengths(df, 30, 15, dl);
         if (round == 4 || !mine) break;
-        /* a short match can cost more than its bytes as literals under this block's own code */
+        /* a short match can cost more than literals under this block's code */
         int changed = 0, m = 0;
         size_t at = e->start;
         memcpy(old, mine, sizeof(Token) * e->nt);
@@ -248,8 +239,7 @@ static void write_block(Enc *e, int final) {
     int hlit, hdist, hclen, nr;
     uint8_t cl[19], rs[318], rx[318];
     uint64_t hbits = header(ll, dl, &hlit, &hdist, &hclen, &nr, rs, rx, cl);
-    /* also try codes built from counts rounded to a power of two (lengths repeat more, so the header shrinks) or
-       flattened: for both codes, then the distance code alone, then the literal code alone */
+    /* also try codes from counts rounded to a power of two or flattened (smaller header): both codes, then each alone */
     uint64_t body = bits(lf, df, ll, dl);
     uint32_t tot = 0;
     for (int s = 0; s < 286; s++) tot += lf[s];
@@ -343,10 +333,10 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
 }
 
 #define CHUNK 256
+static int mix = 16, again;   /* the entropy share of a price in 1/32 bit; a second last pass */
 static int slide;   /* also slide the block boundaries */
-/* Cut the tokens into chunks and grow a block by a chunk while that is cheaper than a block of its own.
-   Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead).
-   Gives the block count, the token index where each block starts (and the end), and each block's symbol counts. */
+/* Grow a block by a chunk while that is cheaper than a block of its own, merge neighbours while one block is
+   cheaper than two, then slide the boundaries. Gives the block count, each block's start token (and the end) and counts. */
 static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], uint32_t (*dc)[30]) {
     int nb = 0, a = 0;
     do {
@@ -429,6 +419,16 @@ static void write_all(Enc *e, Token *all, int total) {
     free(cut); free(lc); free(dc);
 }
 
+static uint64_t total_cost(Enc *e, Token *all, int total) {   /* estimated bits of the whole file, split into blocks */
+    int maxb = total / CHUNK + 1, *cut = malloc(sizeof(int) * (maxb + 1));
+    uint32_t (*lc)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*dc)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+    uint64_t sum = 0;
+    int nb = cut && lc && dc ? split(e, all, total, cut, lc, dc) : 0;
+    for (int k = 0; k < nb; k++) sum += cost(lc[k], dc[k]);
+    free(cut); free(lc); free(dc);
+    return nb ? sum : ~0ull;
+}
+
 static uint32_t hash(const uint8_t *p) { return ((uint32_t)p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u >> (32 - HBITS); }
 
 static void insert(Enc *e, size_t i) {
@@ -471,26 +471,25 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
 }
 
 
-/* Optimal parse: price every literal and match with the code lengths of the previous parse, find the cheapest
-   path through the data (nearest distance for each length), and repeat with the new parse's lengths. */
+/* Optimal parse: price symbols from the previous parse, find the cheapest path (nearest distance per length), repeat. */
+#define BAIL { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
 static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passes) {
     size_t n = e->n;
     uint32_t *best = malloc(sizeof(uint32_t) * (n + 1));
     uint16_t *pl = malloc(2 * (n + 1)), *pd = malloc(2 * (n + 1));
     Token *res = malloc(sizeof(Token) * (n + 1));
-    /* Matches found in the first pass: each position's (length, distance) steps, read by later passes. */
+    /* matches found in pass 0, read by later passes */
     size_t *off = malloc(sizeof(size_t) * (n + 2)), used = 0, room = 1 << 20;
     Token *hit = malloc(sizeof(Token) * room);
-    if (!best || !pl || !pd || !res || !off || !hit) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+    if (!best || !pl || !pd || !res || !off || !hit) BAIL
     for (int pass = 0; pass < passes; pass++) {
-        /* The last pass at max prices each block with its own symbol counts (the blocks the previous parse would get);
-           the others price the whole file as one block. */
+        /* the last pass of 4 or more prices each block with its own counts; the others price the whole file */
         int maxb = total / CHUNK + 1, nb = 1, *cut = malloc(sizeof(int) * (maxb + 1));
         uint32_t (*bl)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*bd)[30] = malloc(sizeof(uint32_t[30]) * maxb);
         size_t *edge = malloc(sizeof(size_t) * (maxb + 1));
         Price *pr = malloc(sizeof(Price) * maxb);
-        if (!cut || !bl || !bd || !edge || !pr) { free(cut); free(bl); free(bd); free(edge); free(pr); free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
-        if (pass == passes - 1 && passes > 3) {
+        if (!cut || !bl || !bd || !edge || !pr) { free(cut); free(bl); free(bd); free(edge); free(pr); BAIL }
+        if (pass == passes - 1 && (passes > 3 || again)) {
             nb = split(e, all, total, cut, bl, bd);
             size_t at = 0;
             for (int k = 0; k < nb; k++) {
@@ -505,7 +504,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
             bl[0][256] = 1;
         }
         for (int k = 0; k < nb; k++) {
-            /* prices in 1/32 bit: half the entropy of a symbol's share, half its real code length */
+            /* prices in 1/32 bit: entropy of a symbol's share blended with its real code length */
             double lsum = 0, dsum = 0;
             for (int s = 0; s < 286; s++) lsum += bl[k][s];
             for (int d = 0; d < 30; d++) dsum += bd[k][d];
@@ -513,8 +512,8 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
             uint8_t hl[288], hd[30];
             lengths(bl[k], 286, 15, hl);
             lengths(bd[k], 30, 15, hd);
-            for (int s = 0; s < 286; s++) lp[s] = bl[k][s] ? (uint32_t)(16 * log2(lsum / bl[k][s]) + 16 * hl[s] + 0.5) : 9 * 32;
-            for (int d = 0; d < 30; d++) dp[d] = bd[k][d] ? (uint32_t)(16 * log2(dsum / bd[k][d]) + 16 * hd[d] + 0.5) : 7 * 32;
+            for (int s = 0; s < 286; s++) lp[s] = bl[k][s] ? (uint32_t)(mix * log2(lsum / bl[k][s]) + (32 - mix) * hl[s] + 0.5) : 9 * 32;
+            for (int d = 0; d < 30; d++) dp[d] = bd[k][d] ? (uint32_t)(mix * log2(dsum / bd[k][d]) + (32 - mix) * hd[d] + 0.5) : 7 * 32;
             for (int s = 0; s < 256; s++) pr[k].lit[s] = lp[s];
             for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; pr[k].lc[l] = lp[257 + c] + 32 * LEXT[c]; }
             for (int d = 0; d < 30; d++) pr[k].dc[d] = dp[d] + 32 * DEXT[d];
@@ -561,7 +560,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
                 if (l == top || md[l + 1] != md[l]) {
                     if (used == room) {
                         Token *bigger = realloc(hit, sizeof(Token) * (room *= 2));
-                        if (!bigger) { free(best); free(pl); free(pd); free(res); free(off); free(hit); return total; }
+                        if (!bigger) BAIL
                         hit = bigger;
                     }
                     hit[used++] = (Token){(uint16_t)l, md[l]};
@@ -569,7 +568,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
             }
             off[i + 1] = used;
             insert(e, i);
-            if (top >= nice && nice < MAXLEN) {   /* a long match: take it whole and do not search inside it */
+            if (top >= nice && nice < MAXLEN) {   /* a long match: take it whole, do not search inside */
                 for (int j = 1; j < top; j++) { off[i + j] = off[i + j + 1] = used; insert(e, i + j); }
                 i += top - 1;
             }
@@ -585,11 +584,10 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
             at += all[j].dist ? all[j].len : 1;
         }
     }
-    free(best); free(pl); free(pd); free(res); free(off); free(hit);
-    return total;
+    BAIL
 }
 
-size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain, int passes) {
+size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, int lazy, int nice, int chain, int passes, int second) {
     Enc e = {in, n, 0, 0, malloc(sizeof(int32_t) << HBITS), malloc(sizeof(int32_t) * WSIZE),
              malloc(sizeof(Token) * (n + 1)), 0, {out, cap, 0, 0, 0}, {0}};
     if (!e.head || !e.prev || !e.tok) { free(e.head); free(e.prev); free(e.tok); return 0; }
@@ -619,6 +617,16 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
     }
     if (have) emit(&e, in[n - 1], 0);
     if (passes) e.nt = optimal(&e, all, e.nt, chain < 512 ? chain : 512, nice, passes);
+    if (second) {   /* a re-priced last pass, kept if the estimate shrinks */
+        Token *keep = malloc(sizeof(Token) * (e.nt + 1));
+        int kept = e.nt;
+        if (keep) memcpy(keep, all, sizeof(Token) * kept);
+        uint64_t before = keep ? total_cost(&e, all, kept) : 0;
+        mix = 8; again = 1;
+        if (keep) e.nt = optimal(&e, all, kept, chain < 512 ? chain : 512, nice, 1);
+        if (keep && total_cost(&e, all, e.nt) >= before) { memcpy(all, keep, sizeof(Token) * kept); e.nt = kept; }
+        free(keep);
+    }
     write_all(&e, all, e.nt);
     align(&e.w);
     free(e.head); free(e.prev); free(all);
@@ -648,15 +656,15 @@ def library():
                 build(folder)
                 _lib = ctypes.CDLL(os.path.join(folder, 'codec.so'))
         _lib.encode.restype = ctypes.c_size_t
-        _lib.encode.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t] + [ctypes.c_int] * 5
+        _lib.encode.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t] + [ctypes.c_int] * 6
     return _lib
 
 
 def compress(data: bytes, level: str) -> bytes:
-    good, lazy, nice, chain, passes = LEVELS[level]
+    good, lazy, nice, chain, passes, second = LEVELS[level]
     cap = len(data) + len(data) // 8 + 1024  # more than a stored stream needs, which is the worst case
     out = ctypes.create_string_buffer(cap)
-    size = library().encode(data, len(data), out, cap, good, lazy, nice, chain, passes)
+    size = library().encode(data, len(data), out, cap, good, lazy, nice, chain, passes, second)
     if not size:
         raise MemoryError('the encoder ran out of memory or output space')
     return out.raw[:size]
