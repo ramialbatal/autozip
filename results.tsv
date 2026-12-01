@@ -32,3 +32,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01					1.79	3.31		fail	fast: two optimal-parse passes (was 1), the second reads the cached matches
 2026-12-01	4.539321	3.406	4.344	5.867	1.74	3.36	5.38	fail	max only: slide each block boundary by shrinking steps (256 to 16 tokens) while the estimated cost of the two blocks falls
 2026-12-01	4.535670	3.406	4.344	5.856	1.76	3.13	5.42	keep	max: last optimal-parse pass prices each block (as split from the previous parse) with its own symbol counts, not the whole file's
+2026-12-01					1.61	3.58		fail	normal: last optimal-parse pass also prices each block with its own symbol counts (was max only)
