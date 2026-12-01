@@ -126,3 +126,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.855031	5.288	6.122	6.154	1.82	3.20	4.81	discard	block split: 192-token chunks (was 256; 128 failed), all levels
 2026-12-01	5.858426	5.244	6.164	6.167	1.77	3.09	4.56	discard	optimal parse prices: literal and length codes unused by the previous pass priced at 8 bits (was 9), all levels
 2026-12-01	5.866117	5.245	6.164	6.190	1.84	3.21	4.65	keep	header code lengths: an 8th variant adds total/16 to every used count (flatter still), all levels
+2026-12-01	5.869181	5.245	6.164	6.199	1.83	3.18	4.84	keep	max: the re-priced second last pass searches with chain 420 (1.5x, was 280) so it finds matches the first search cut off
