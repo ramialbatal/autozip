@@ -208,3 +208,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.958632	5.459	6.183	6.234	1.93	3.09	4.97	discard	block split cost: a symbol used once costs 5 bits in the header estimate (was 4), literals, lengths and distances, all levels
 2026-12-01					2.16			fail	normal and max only: split a block in two at the best of 7 cut points when cheaper, before the boundary slide (fast skips it, since the all-levels try put fast over budget)
 2026-12-01	5.884604	5.400	6.107	6.147	1.92	3.13	5.38	discard	block split: when one more chunk does not pay, try two chunks together before ending the block, all levels
+2026-12-01	5.990203	5.509	6.195	6.267	1.88	3.26	5.36	keep	normal and max only: write_block cleanup trims a match's last byte into a literal when cheaper under the block's code (fast skips it, where the all-levels try failed on time)

@@ -193,6 +193,7 @@ static uint64_t bits(const uint32_t *lf, const uint32_t *df, const uint8_t *ll, 
     return b;
 }
 
+static int trim;   /* cleanup may also trim a match's last byte into a literal */
 /* Write the tokens from start to done as one block, in whichever form is smallest. */
 static void write_block(Enc *e, int final) {
     uint32_t lf[288] = {0}, df[30] = {0};
@@ -225,6 +226,12 @@ static void write_block(Enc *e, int final) {
             }
             if (ok && ll[257 + c] && dl[d] && lits <= ll[257 + c] + LEXT[c] + dl[d] + DEXT[d]) {
                 for (int k = 0; k < t.len; k++) mine[m++] = (Token){e->in[at + k], 0};
+                changed = 1;
+            } else if (trim && t.dist && t.len > MINLEN && ll[257 + c] && ll[e->in[at + t.len - 1]] &&
+                       ll[257 + e->lcode[t.len - 1]] && dl[d] &&
+                       ll[257 + e->lcode[t.len - 1]] + LEXT[e->lcode[t.len - 1]] + ll[e->in[at + t.len - 1]] < ll[257 + c] + LEXT[c]) {
+                mine[m++] = (Token){(uint16_t)(t.len - 1), t.dist};   /* the last byte is cheaper as a literal */
+                mine[m++] = (Token){e->in[at + t.len - 1], 0};
                 changed = 1;
             } else mine[m++] = t;
             at += t.dist ? t.len : 1;
@@ -599,6 +606,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
 
     fixed = second > 1;
+    trim = second > 1;
     if (second > 2) mix = 18;
     if (second == 2) dmix = 16;
     Token *all = e.tok;
