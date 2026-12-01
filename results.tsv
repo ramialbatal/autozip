@@ -113,3 +113,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.829072	5.204	6.147	6.137	1.86	3.04	2.92	discard	optimal parse prices: distance codes priced by their real Huffman code length alone (literals and lengths keep the entropy blend), all levels
 2026-12-01	5.836730	5.218	6.143	6.149	1.89	3.19	2.99	discard	block boundary slide: two sweeps over all boundaries (was one), so a boundary can move again after its neighbours moved, all levels
 2026-12-01	5.848155	5.286	6.125	6.133	1.83	3.21	2.97	fail	3-byte matches: allow up to 8192 away (was 4096) in lazy and optimal parse, all levels
+2026-12-01	5.829365	5.216	6.139	6.134	1.85	3.09	2.90	discard	optimal parse prices: weight 5/8 entropy and 3/8 real Huffman code length (was half and half), all levels
