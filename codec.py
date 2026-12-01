@@ -513,7 +513,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
             uint8_t hl[288], hd[30];
             lengths(bl[k], 286, 15, hl);
             lengths(bd[k], 30, 15, hd);
-            for (int s = 0; s < 286; s++) lp[s] = bl[k][s] ? (uint32_t)(16 * log2(lsum / bl[k][s]) + 16 * hl[s] + 0.5) : 10 * 32;
+            for (int s = 0; s < 286; s++) lp[s] = bl[k][s] ? (uint32_t)(16 * log2(lsum / bl[k][s]) + 16 * hl[s] + 0.5) : 9 * 32;
             for (int d = 0; d < 30; d++) dp[d] = bd[k][d] ? (uint32_t)(16 * log2(dsum / bd[k][d]) + 16 * hd[d] + 0.5) : 8 * 32;
             for (int s = 0; s < 256; s++) pr[k].lit[s] = lp[s];
             for (int l = MINLEN; l <= MAXLEN; l++) { int c = e->lcode[l]; pr[k].lc[l] = lp[257 + c] + 32 * LEXT[c]; }
