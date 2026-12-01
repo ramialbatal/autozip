@@ -122,3 +122,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.862521	5.243	6.162	6.182	1.82	3.19	5.00	discard	max: nice 96 (was 128) with chain 360 (was 280), trading earlier stops in long matches for a deeper chain
 2026-12-01	5.865866	5.244	6.163	6.190	1.85	3.18	4.69	keep	header code lengths: a 7th variant adds total/64 to every used count (flatter code, smaller header), all levels
 2026-12-01	5.860140	5.244	6.163	6.173	1.82	3.14	4.93	discard	max: chain 340 (was 280) with nice 128 kept, using the time room at max
+2026-12-01	5.860356	5.244	6.163	6.173	1.84	3.12	4.62	discard	max: second re-priced pass prices 7/8 real code length and 1/8 entropy (mix 4, was 8)
