@@ -278,11 +278,14 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
     }
 }
 
-/* Write all tokens: cut them into chunks and grow a block by a chunk while that is cheaper than a block of its own. */
+/* Write all tokens: cut them into chunks and grow a block by a chunk while that is cheaper than a block of its own.
+   Then merge neighbouring blocks while one block is cheaper than two (growing only looked one chunk ahead). */
 static void write_all(Enc *e, Token *all, int total) {
     enum { CHUNK = 512 };
+    int nb = 0, maxb = total / CHUNK + 1, *cut = malloc(sizeof(int) * (maxb + 1));
+    uint32_t (*lc)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*dc)[30] = malloc(sizeof(uint32_t[30]) * maxb);
     int a = 0;
-    size_t at = 0;
+    if (!cut || !lc || !dc) { free(cut); free(lc); free(dc); return; }
     do {
         uint32_t lf[288] = {0}, df[30] = {0};
         int b = a + CHUNK < total ? a + CHUNK : total;
@@ -300,13 +303,36 @@ static void write_all(Enc *e, Token *all, int total) {
             memcpy(df, md, sizeof df);
             b = c;
         }
-        size_t bytes = 0;
-        for (int i = a; i < b; i++) bytes += all[i].dist ? all[i].len : 1;
-        e->tok = all + a; e->nt = b - a; e->start = at; e->done = at + bytes;
-        write_block(e, b == total);
-        at += bytes;
+        cut[nb] = a;
+        memcpy(lc[nb], lf, sizeof lf);
+        memcpy(dc[nb], df, sizeof df);
+        nb++;
         a = b;
     } while (a < total);
+    cut[nb] = total;
+    for (int k = 0; k + 1 < nb;) {
+        uint32_t mf[288], md[30];
+        for (int s = 0; s < 288; s++) mf[s] = lc[k][s] + lc[k + 1][s] - (s == 256);
+        for (int d = 0; d < 30; d++) md[d] = dc[k][d] + dc[k + 1][d];
+        if (cost(mf, md) <= cost(lc[k], dc[k]) + cost(lc[k + 1], dc[k + 1])) {
+            memcpy(lc[k], mf, sizeof mf);
+            memcpy(dc[k], md, sizeof md);
+            memmove(lc + k + 1, lc + k + 2, sizeof(uint32_t[288]) * (nb - k - 2));
+            memmove(dc + k + 1, dc + k + 2, sizeof(uint32_t[30]) * (nb - k - 2));
+            memmove(cut + k + 1, cut + k + 2, sizeof(int) * (nb - k - 1));
+            nb--;
+            if (k) k--;
+        } else k++;
+    }
+    size_t at = 0;
+    for (int k = 0; k < nb; k++) {
+        size_t bytes = 0;
+        for (int i = cut[k]; i < cut[k + 1]; i++) bytes += all[i].dist ? all[i].len : 1;
+        e->tok = all + cut[k]; e->nt = cut[k + 1] - cut[k]; e->start = at; e->done = at + bytes;
+        write_block(e, k == nb - 1);
+        at += bytes;
+    }
+    free(cut); free(lc); free(dc);
 }
 
 static uint32_t hash(const uint8_t *p) { return ((uint32_t)p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u >> (32 - HBITS); }

@@ -21,3 +21,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-11-30					2.41			fail	fast: one optimal-parse pass with chain 4, lazy start parse with chain 1 (separate start chain; was lazy chain 4096 only)
 2026-11-30	3.376034	0.293	4.189	5.646	1.65	3.15	5.05	discard	block split cost: 6 bits per used symbol for the header estimate (was 4), all levels
 2026-12-01	4.197512	2.560	4.278	5.755	1.62	3.25	5.07	keep	fast: one optimal-parse pass with chain 8 that takes any match of 32+ bytes whole and skips searching inside it (lazy start chain 8, nice 32)
+2026-12-01	4.202886	2.564	4.284	5.761	1.63	3.22	4.92	keep	block split: after growing chunks, merge neighbouring blocks while one block is estimated cheaper than two
