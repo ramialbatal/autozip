@@ -54,3 +54,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.203780	4.176	5.575	5.861	1.78	3.15	5.31	discard	optimal parse: price symbols unused by the previous pass at log2(total)+1 bits (max 15) instead of a flat 13 bits, all levels
 2026-12-01	5.290243	4.266	5.639	5.965	1.81	3.18	5.26	keep	block split: 256-token chunks instead of 512 (finer boundaries; the merge step joins them again), all levels; the growing block's cost is kept instead of recomputed, so time stays the same
 2026-12-01					2.20			fail	block split: 128-token chunks instead of 256 (finer boundaries; the merge step joins them again), all levels
+2026-12-01	5.288670	4.262	5.639	5.965	1.82	3.08	5.24	discard	fast: good 16 (was 8) so the lazy chain walk is cut to a quarter less often
