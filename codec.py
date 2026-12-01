@@ -19,7 +19,7 @@ import tempfile
 # the search, and at most `chain` earlier positions are tried.
 LEVELS = {
     'fast': (8, 258, 24, 32, 1),
-    'normal': (32, 258, 32, 256, 2),
+    'normal': (32, 258, 32, 512, 2),
     'max': (32, 258, 258, 128, 4),
 }
 
@@ -569,7 +569,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         }
     }
     if (have) emit(&e, in[n - 1], 0);
-    if (passes) e.nt = optimal(&e, all, e.nt, chain < 256 ? chain : 256, nice, passes);
+    if (passes) e.nt = optimal(&e, all, e.nt, chain < 512 ? chain : 512, nice, passes);
     write_all(&e, all, e.nt);
     align(&e.w);
     free(e.head); free(e.prev); free(all);
