@@ -1,0 +1,31 @@
+diff --git a/codec.py b/codec.py
+index 3bdd7c6..84e0d5d 100644
+--- a/codec.py
++++ b/codec.py
+@@ -324,7 +324,7 @@ static void emit(Enc *e, int len, int dist) {
+     e->done += dist ? len : 1;
+ }
+ 
+-/* Estimated bits of one dynamic block with these symbol counts: codes, extra bits, and about 4 bits per used symbol. */
++/* Estimated bits of a dynamic block: codes, extra bits, 4 bits per used symbol. */
+ static uint64_t cost(const uint32_t *lf, const uint32_t *df) {
+     uint8_t ll[288], dl[30];
+     uint64_t bits = 17;
+@@ -390,7 +390,8 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+             if (k) k--;
+         } else k++;
+     }
+-    if (slide) for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
++    if (slide) for (int j = 0; j < 2 * (nb - 1); j++) {   /* slide boundaries, two sweeps */
++        int k = j % (nb - 1);
+         for (int step = 128; step >= 1; step /= 2)
+             for (int dir = -1, moved = 1; moved || dir < 0;) {
+                 if (!moved) { dir = 1; moved = 1; }
+@@ -409,6 +410,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+                     moved = 1;
+                 } else if (dir < 0) { dir = 1; moved = 1; } else break;
+             }
++    }
+     return nb;
+ }
+ 
