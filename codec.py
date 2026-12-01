@@ -242,13 +242,13 @@ static void write_block(Enc *e, int final) {
     uint64_t body = bits(lf, df, ll, dl);
     uint32_t tot = 0;
     for (int s = 0; s < 286; s++) tot += lf[s];
-    for (int part = 0; part < 3; part++) for (int v = 0; v < 11; v++) {   /* log2 rounded 5 ways, or flattened */
+    for (int part = 0; part < 3; part++) for (int v = 0; v < 12; v++) {   /* log2 rounded 5 ways, or flattened */
         uint32_t sl[288] = {0}, sd[30] = {0};
         uint8_t ll2[288] = {0}, dl2[30], rs2[318], rx2[318], cl2[19];
         int hl2, hd2, hc2, nr2;
         double bias = v == 0 ? 0.5 : v == 1 ? 0.0 : v == 2 ? 1.0 : v == 3 ? 0.25 : 0.75;
-        uint32_t flat = v == 5 ? 256 : v == 6 ? 64 : v == 7 ? 16 : 1u << 31;   /* v 8 to 10: plain counts, capped at 13, 11, 9 */
-        int cap = v > 7 ? 29 - 2 * v : 15;
+        uint32_t flat = v == 5 ? 256 : v == 6 ? 64 : v == 7 ? 16 : 1u << 31; /* v 8 to 11: capped 13, 11, 9, 10 */
+        int cap = v > 7 ? v > 10 ? 10 : 29 - 2 * v : 15;
         for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? 0 : v > 4 ? lf[s] + tot / flat : 1u << (int)(log2(lf[s]) + bias);
         for (int d = 0; d < 30; d++) sd[d] = !df[d] ? 0 : v > 4 ? df[d] + tot / flat : 1u << (int)(log2(df[d]) + bias);
         if (part == 1) memcpy(ll2, ll, 286); else lengths(sl, 286, cap, ll2);

@@ -130,3 +130,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.870538	5.245	6.164	6.204	1.86	3.18	5.06	keep	max: the re-priced second last pass searches with chain 560 (2x, was 1.5x), finding more matches the first search cut off
 2026-12-01	5.872140	5.246	6.165	6.205	1.83	3.17	5.15	keep	header code lengths: variants 8 and 9 keep the counts but cap literal and distance code lengths at 13 and 11 bits (was 15), all levels
 2026-12-01	5.873544	5.247	6.167	6.207	1.87	3.25	5.10	keep	header code lengths: a 10th variant keeps the counts but caps literal and distance code lengths at 9 bits, all levels
+2026-12-01	5.874062	5.248	6.167	6.207	1.87	3.22	4.94	keep	header code lengths: an 11th variant keeps the counts but caps literal and distance code lengths at 10 bits, all levels
