@@ -51,3 +51,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.202449	4.174	5.573	5.860	1.84	3.21	5.45	keep	dynamic header: also try power-of-two rounded counts with biases 0.25 and 0.75 (5 variants, was 3), all levels
 2026-12-01	5.203186	4.175	5.574	5.861	1.82	3.12	5.28	keep	dynamic header: also try code lengths from counts flattened by adding 1/256 of the block's token count to each used symbol (6th variant), all levels
 2026-12-01	5.204002	4.176	5.575	5.861	1.81	3.09	5.35	keep	block header: after the joint variants, also try each of the 6 count variants for the distance code alone with the chosen literal code, all levels
+2026-12-01	5.203780	4.176	5.575	5.861	1.78	3.15	5.31	discard	optimal parse: price symbols unused by the previous pass at log2(total)+1 bits (max 15) instead of a flat 13 bits, all levels
