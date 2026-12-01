@@ -261,7 +261,7 @@ static void write_block(Enc *e, int final) {
             memcpy(rs, rs2, sizeof rs); memcpy(rx, rx2, sizeof rx); memcpy(cl, cl2, sizeof cl);
         }
     }
-    /* then try the same variants for the distance code alone, keeping the chosen literal code */
+    /* then the same variants for the distance code alone */
     for (int v = 0; v < 6; v++) {
         uint32_t sd[30] = {0};
         uint8_t dl2[30], rs2[318], rx2[318], cl2[19];
@@ -278,6 +278,24 @@ static void write_block(Enc *e, int final) {
         if (h2 + b2 < hbits + body) {
             hbits = h2; body = b2; hlit = hl2; hdist = hd2; hclen = hc2; nr = nr2;
             memcpy(dl, dl2, sizeof dl);
+            memcpy(rs, rs2, sizeof rs); memcpy(rx, rx2, sizeof rx); memcpy(cl, cl2, sizeof cl);
+        }
+    }
+    /* then the literal code alone */
+    for (int v = 0; v < 6; v++) {
+        uint32_t sl[288] = {0};
+        uint8_t ll2[288] = {0}, rs2[318], rx2[318], cl2[19];
+        int hl2, hd2, hc2, nr2;
+        double bias = v == 0 ? 0.5 : v == 1 ? 0.0 : v == 2 ? 1.0 : v == 3 ? 0.25 : 0.75;
+        for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? 0 : v == 5 ? lf[s] + tot / 256 : 1u << (int)(log2(lf[s]) + bias);
+        lengths(sl, 286, 15, ll2);
+        if (!memcmp(ll2, ll, 286)) continue;
+        uint64_t h2 = header(ll2, dl, &hl2, &hd2, &hc2, &nr2, rs2, rx2, cl2), b2 = 0;
+        for (int s = 0; s < 286; s++) b2 += (uint64_t)lf[s] * ll2[s];
+        for (int d = 0; d < 30; d++) b2 += (uint64_t)df[d] * dl[d];
+        if (h2 + b2 < hbits + body) {
+            hbits = h2; body = b2; hlit = hl2; hdist = hd2; hclen = hc2; nr = nr2;
+            memcpy(ll, ll2, sizeof ll);
             memcpy(rs, rs2, sizeof rs); memcpy(rx, rx2, sizeof rx); memcpy(cl, cl2, sizeof cl);
         }
     }
