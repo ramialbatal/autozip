@@ -259,3 +259,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02					1.87	3.38		fail	max: the re-priced last pass runs twice (second bit 2), each kept only if the estimate shrinks
 2026-12-02	6.039536	5.581	6.226	6.311	2.00	3.29	5.70	fail	write_block cleanup: trim up to 5 bytes (was 3) off a match's end or start into literals, normal and max
 2026-12-02	6.030439	5.581	6.226	6.284	1.93	3.23	5.51	discard	max: distance prices weigh entropy 16/32 (was 8/32) in the optimal parse, as normal does; fast unchanged
+2026-12-02					2.01			fail	header code lengths: a 16th variant is variant 14 (unused codes between used ones count 1) flattened by adding total/16 (was total/64) to each used count, all levels
