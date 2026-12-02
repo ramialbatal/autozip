@@ -261,3 +261,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02	6.030439	5.581	6.226	6.284	1.93	3.23	5.51	discard	max: distance prices weigh entropy 16/32 (was 8/32) in the optimal parse, as normal does; fast unchanged
 2026-12-02					2.01			fail	header code lengths: a 16th variant is variant 14 (unused codes between used ones count 1) flattened by adding total/16 (was total/64) to each used count, all levels
 2026-12-02					1.94	3.32		fail	optimal parse later passes: a match replaces a path only if strictly cheaper (< not <=), as pass 0 does, all levels
+2026-12-02					2.02			fail	header run-length: modes 8..15 cap repeat code 16 at 3 repeats, all levels
