@@ -1,0 +1,20 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..8be3ef4 100644
+--- a/codec.py
++++ b/codec.py
+@@ -580,11 +580,13 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             if (base + lit[e->in[i]] < best[i + 1]) { best[i + 1] = base + lit[e->in[i]]; pl[i + 1] = 1; pd[i + 1] = 0; }
+             if (pass) {
+                 int l = MINLEN;
+-                for (size_t k = off[i]; k < off[i + 1]; k++)
++                for (size_t k = off[i]; k < off[i + 1]; k++) {
++                    uint32_t dp = base + dc[dcode(hit[k].dist)];   /* one distance price per match */
+                     for (; l <= hit[k].len; l++) {
+-                        uint32_t c = base + lc[l] + dc[dcode(hit[k].dist)];
++                        uint32_t c = dp + lc[l];
+                         if (c <= best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = hit[k].dist; }
+                     }
++                }
+                 continue;
+             }
+             off[i] = used;
