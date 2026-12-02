@@ -244,3 +244,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01					2.01			fail	fast: cleanup may also trim a match's last byte into a literal (trim on at all levels, was normal and max only)
 2026-12-01					2.02			fail	package-merge optimal length-limited Huffman replaces the cap-and-repair heuristic, all levels
 2026-12-02					1.92	3.36		fail	normal only: package-merge optimal length-limited Huffman codes replace cap-and-repair (fast keeps it, all-levels try failed on time; max lost with it)
+2026-12-02					2.02			fail	header: code-length code also tried from flattened counts (each used count plus total/4), all levels

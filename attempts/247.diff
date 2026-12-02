@@ -1,0 +1,25 @@
+diff --git a/codec.py b/codec.py
+index 424669c..d4145e9 100644
+--- a/codec.py
++++ b/codec.py
+@@ -155,7 +155,7 @@ static uint64_t header(const uint8_t *ll, const uint8_t *dl, int *phlit, int *ph
+     na = hlit + hdist;
+     uint64_t hbits = ~0ull;
+     int bnr = 0, bhclen = 19;
+-    for (int mode = 0; mode < 8; mode++) {
++    for (int mode = 0; mode < 16; mode++) {
+         nr = 0;
+         for (int i = 0; i < na;) {   /* run-length code the code lengths: 16 repeats the last, 17 and 18 send zeros */
+             int v = all[i], run = 1;
+@@ -174,6 +174,11 @@ static uint64_t header(const uint8_t *ll, const uint8_t *dl, int *phlit, int *ph
+         }
+         memset(cf, 0, sizeof cf);
+         for (int i = 0; i < nr; i++) cf[rs[i]]++;
++        if (mode & 8) {   /* a flatter code-length code can make the header smaller */
++            uint32_t t = 0;
++            for (int i = 0; i < 19; i++) t += cf[i];
++            for (int i = 0; i < 19; i++) if (cf[i]) cf[i] += t / 4;
++        }
+         lengths(cf, 19, 7, cl);
+         hclen = 19;
+         while (hclen > 4 && !cl[ORDER[hclen - 1]]) hclen--;
