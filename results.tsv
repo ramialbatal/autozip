@@ -252,3 +252,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02					1.98	3.44		fail	normal and max: lazy start parse drops length-3 matches farther than 4096 (was 6144); fast keeps 8192
 2026-12-02					2.02			fail	block split: merge neighbouring blocks again after the boundary slide (a slide can make two blocks cheaper joined), all levels
 2026-12-02	6.039536	5.581	6.226	6.311	1.96	3.28	5.63	keep	write_block cleanup: trim up to 3 bytes (was 2) off a match's end or start into literals, one shared loop, normal and max
+2026-12-02	6.038836	5.580	6.226	6.311	1.98	3.24	5.53	discard	write_block cleanup: at most 4 rounds (was 9), same output expected, saves time, all levels

@@ -1,0 +1,22 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..7d2e5b2 100644
+--- a/codec.py
++++ b/codec.py
+@@ -201,7 +201,7 @@ static void write_block(Enc *e, int final) {
+     size_t room = e->done - e->start + 1;   /* private copies: literals outgrow matches */
+     Token *mine = malloc(sizeof(Token) * room), *old = malloc(sizeof(Token) * room);
+     if (mine && old) { memcpy(mine, e->tok, sizeof(Token) * e->nt); e->tok = mine; } else { free(mine); free(old); mine = old = 0; }
+-    for (int round = 0; round < 9; round++) {
++    for (int round = 0; round < 4; round++) {
+         memset(lf, 0, sizeof lf);
+         memset(df, 0, sizeof df);
+         for (int i = 0; i < e->nt; i++) {
+@@ -212,7 +212,7 @@ static void write_block(Enc *e, int final) {
+         lf[256] = 1;
+         lengths(lf, 286, 15, ll);
+         lengths(df, 30, 15, dl);
+-        if (round == 8 || !mine) break;
++        if (round == 3 || !mine) break;
+         /* a short match can cost more than literals under this block's code */
+         int changed = 0, m = 0;
+         size_t at = e->start;
