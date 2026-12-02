@@ -227,33 +227,24 @@ static void write_block(Enc *e, int final) {
             if (ok && ll[257 + c] && dl[d] && lits <= ll[257 + c] + LEXT[c] + dl[d] + DEXT[d]) {
                 for (int k = 0; k < t.len; k++) mine[m++] = (Token){e->in[at + k], 0};
                 changed = 1;
-            } else if (trim && t.dist && t.len > MINLEN && ll[257 + c] && ll[e->in[at + t.len - 1]] &&
-                       ll[257 + e->lcode[t.len - 1]] && dl[d] &&
-                       ll[257 + e->lcode[t.len - 1]] + LEXT[e->lcode[t.len - 1]] + ll[e->in[at + t.len - 1]] < ll[257 + c] + LEXT[c]) {
-                mine[m++] = (Token){(uint16_t)(t.len - 1), t.dist};   /* the last byte is cheaper as a literal */
-                mine[m++] = (Token){e->in[at + t.len - 1], 0};
-                changed = 1;
-            } else if (trim && t.dist && t.len > MINLEN && ll[257 + c] && ll[e->in[at]] &&
-                       ll[257 + e->lcode[t.len - 1]] && dl[d] &&
-                       ll[257 + e->lcode[t.len - 1]] + LEXT[e->lcode[t.len - 1]] + ll[e->in[at]] < ll[257 + c] + LEXT[c]) {
-                mine[m++] = (Token){e->in[at], 0};   /* the first byte is cheaper as a literal */
-                mine[m++] = (Token){(uint16_t)(t.len - 1), t.dist};
-                changed = 1;
-            } else if (trim && t.dist && t.len > MINLEN + 1 && ll[257 + c] && ll[e->in[at + t.len - 1]] && ll[e->in[at + t.len - 2]] &&
-                       ll[257 + e->lcode[t.len - 2]] && dl[d] &&
-                       ll[257 + e->lcode[t.len - 2]] + LEXT[e->lcode[t.len - 2]] + ll[e->in[at + t.len - 1]] + ll[e->in[at + t.len - 2]] < ll[257 + c] + LEXT[c]) {
-                mine[m++] = (Token){(uint16_t)(t.len - 2), t.dist};   /* the last two bytes are cheaper as literals */
-                mine[m++] = (Token){e->in[at + t.len - 2], 0};
-                mine[m++] = (Token){e->in[at + t.len - 1], 0};
-                changed = 1;
-            } else if (trim && t.dist && t.len > MINLEN + 1 && ll[257 + c] && ll[e->in[at]] && ll[e->in[at + 1]] &&
-                       ll[257 + e->lcode[t.len - 2]] && dl[d] &&
-                       ll[257 + e->lcode[t.len - 2]] + LEXT[e->lcode[t.len - 2]] + ll[e->in[at]] + ll[e->in[at + 1]] < ll[257 + c] + LEXT[c]) {
-                mine[m++] = (Token){e->in[at], 0};   /* the first two bytes are cheaper as literals */
-                mine[m++] = (Token){e->in[at + 1], 0};
-                mine[m++] = (Token){(uint16_t)(t.len - 2), t.dist};
-                changed = 1;
-            } else mine[m++] = t;
+            } else {
+                /* else trim 1 to 3 bytes off the end, then off the start, when they are cheaper as literals */
+                int done = 0;
+                for (int k = 1; trim && !done && t.dist && ll[257 + c] && dl[d] && k <= 3 && t.len > MINLEN + k - 1; k++) {
+                    int lc = e->lcode[t.len - k];
+                    for (int front = 0; front < 2 && !done; front++) {
+                        const uint8_t *b = e->in + at + (front ? 0 : t.len - k);
+                        int lit = 0, ok = ll[257 + lc] > 0;
+                        for (int j = 0; j < k; j++) { lit += ll[b[j]]; ok = ok && ll[b[j]]; }
+                        if (!ok || ll[257 + lc] + LEXT[lc] + lit >= ll[257 + c] + LEXT[c]) continue;
+                        if (front) for (int j = 0; j < k; j++) mine[m++] = (Token){b[j], 0};
+                        mine[m++] = (Token){(uint16_t)(t.len - k), t.dist};
+                        if (!front) for (int j = 0; j < k; j++) mine[m++] = (Token){b[j], 0};
+                        done = changed = 1;
+                    }
+                }
+                if (!done) mine[m++] = t;
+            }
             at += t.dist ? t.len : 1;
         }
         e->nt = m;
