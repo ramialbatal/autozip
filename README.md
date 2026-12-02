@@ -65,9 +65,14 @@ Experiments run on the `research` branch and reach `main` at milestones, so `res
 |---|---|---|---|---|---|---|
 | v0: zip's own algorithm in C | 0.02% | 0.02% | 0.02% | 0.02% | 0.02% | 1.14x, 1.36x, 1.13x |
 | v1: optimal parsing and block splitting | 5.99% | 5.51% | 6.19% | 6.27% | 5.11% | 1.78x, 3.07x, 5.69x |
+| v2: finer block splits and leaner headers | 6.04% | 5.58% | 6.23% | 6.31% | 5.21% | 1.81x, 3.15x, 6.00x (over 5.7x) |
 
-At v1, `max` is smaller than zopfli on the practice files (6.27% against 6.25%) in under half its time,
-but not yet on the hidden files.
+At v2, `max` is smaller than zopfli on the practice files (6.31% against 6.25%) in under half its time,
+and nearly level on the hidden files (5.55% against 5.56%).
+
+v2 did not pass every check: `normal` went over its budget in one of the two practice runs (3.32x against 3.3x),
+and `max` went over on the hidden files (6.00x against 5.7x). It was merged anyway, by the maintainer's decision,
+because both overruns are small.
 
 A release is the best kept version that passes the judge twice in a row, run again from scratch,
 and that also fits every time budget on the hidden files.

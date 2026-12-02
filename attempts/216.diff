@@ -1,0 +1,31 @@
+diff --git a/codec.py b/codec.py
+index 205b7db..d2e1cec 100644
+--- a/codec.py
++++ b/codec.py
+@@ -278,6 +278,26 @@ static void write_block(Enc *e, int final) {
+             memcpy(rs, rs2, sizeof rs); memcpy(rx, rx2, sizeof rx); memcpy(cl, cl2, sizeof cl);
+         }
+     }
++    /* hill-climb: swap one length step between nearby symbols (the code stays complete) when header plus body shrinks */
++    for (int pass = 0; trim && pass < 2; pass++) {
++        int moved = 0;
++        for (int s = 0; s < 286; s++) for (int t = s > 3 ? s - 3 : 0; t < 286 && t <= s + 3; t++) {
++            if (t == s || !lf[s] || !lf[t] || ll[t] != ll[s] + 1) continue;
++            uint8_t ll2[288];
++            uint8_t rs2[318], rx2[318], cl2[19];
++            int hl2, hd2, hc2, nr2;
++            memcpy(ll2, ll, sizeof ll2);
++            ll2[s]++; ll2[t]--;
++            uint64_t h2 = header(ll2, dl, &hl2, &hd2, &hc2, &nr2, rs2, rx2, cl2), b2 = bits(lf, df, ll2, dl);
++            if (h2 + b2 < hbits + body) {
++                hbits = h2; body = b2; hlit = hl2; hdist = hd2; hclen = hc2; nr = nr2;
++                memcpy(ll, ll2, sizeof ll2);
++                memcpy(rs, rs2, sizeof rs); memcpy(rx, rx2, sizeof rx); memcpy(cl, cl2, sizeof cl);
++                moved = 1;
++            }
++        }
++        if (!moved) break;
++    }
+     uint64_t extra = 0, dyn = 3 + 14 + hbits, fix = 3;
+     for (int c = 0; c < 29; c++) extra += (uint64_t)lf[257 + c] * LEXT[c];
+     for (int d = 0; d < 30; d++) { extra += (uint64_t)df[d] * DEXT[d]; fd[d] = 5; }

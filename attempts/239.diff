@@ -1,0 +1,12 @@
+diff --git a/codec.py b/codec.py
+index 424669c..de3dadc 100644
+--- a/codec.py
++++ b/codec.py
+@@ -436,6 +436,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+         memcpy(lc[k + 1], pf, sizeof pf); memcpy(dc[k + 1], pd, sizeof pd);
+         cut[k + 1] = best_at;
+         nb++;
++        k--;   /* look at the first half again: it may split further */
+     }
+     for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
+         for (int step = 128; step >= 1; step /= 2)

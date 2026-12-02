@@ -1,0 +1,24 @@
+diff --git a/codec.py b/codec.py
+index 6a73a2a..d3fc860 100644
+--- a/codec.py
++++ b/codec.py
+@@ -431,6 +431,19 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+                     moved = 1;
+                 } else if (dir < 0) { dir = 1; moved = 1; } else break;
+             }
++    for (int k = 0; k + 1 < nb;) {   /* a slide can leave two neighbours cheaper joined */
++        uint32_t mf[288], md[30];
++        for (int s = 0; s < 288; s++) mf[s] = lc[k][s] + lc[k + 1][s] - (s == 256);
++        for (int d = 0; d < 30; d++) md[d] = dc[k][d] + dc[k + 1][d];
++        if (cost(mf, md) < cost(lc[k], dc[k]) + cost(lc[k + 1], dc[k + 1])) {
++            memcpy(lc[k], mf, sizeof mf);
++            memcpy(dc[k], md, sizeof md);
++            memmove(lc + k + 1, lc + k + 2, sizeof(uint32_t[288]) * (nb - k - 2));
++            memmove(dc + k + 1, dc + k + 2, sizeof(uint32_t[30]) * (nb - k - 2));
++            memmove(cut + k + 1, cut + k + 2, sizeof(int) * (nb - k - 1));
++            nb--;
++        } else k++;
++    }
+     return nb;
+ }
+ 

@@ -1,0 +1,15 @@
+diff --git a/codec.py b/codec.py
+index 424669c..0a95b47 100644
+--- a/codec.py
++++ b/codec.py
+@@ -416,8 +416,8 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+         int a = cut[k], n = cut[k + 1] - a, best_at = 0;
+         uint64_t best_cost = cost(lc[k], dc[k]);
+         uint32_t bf[288], bd[30], af[288], ad[30], pf[288], pd[30];
+-        for (int q = 1; q < 4 && n >= 8; q++) {
+-            int at = a + n * q / 4;
++        for (int q = 1; q < 8 && n >= 16; q++) {
++            int at = a + n * q / 8;
+             memset(af, 0, sizeof af); memset(ad, 0, sizeof ad);
+             count_tokens(e, all + a, at - a, af, ad);
+             af[256] = 1;

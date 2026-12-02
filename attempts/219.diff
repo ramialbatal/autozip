@@ -1,0 +1,49 @@
+diff --git a/codec.py b/codec.py
+index 6a73a2a..a7b0a0e 100644
+--- a/codec.py
++++ b/codec.py
+@@ -95,21 +95,31 @@ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
+             if (depth[i] > longest) longest = depth[i];
+         }
+         if (longest <= limit) return;
+-        /* too deep: cap the lengths, lengthen the cheapest codes until it fits, shorten the commonest while it fits */
+-        uint32_t full = 1u << limit, kraft = 0;
+-        for (int i = 0; i < used; i++) {
+-            if (len[sym[i]] > limit) len[sym[i]] = (uint8_t)limit;
+-            kraft += full >> len[sym[i]];
++        /* too deep: package-merge gives the optimal code of at most limit bits */
++        static uint64_t wt[16 * 600];   /* item weights; a leaf item holds a sorted leaf index */
++        static int lc_[16 * 600], rc_[16 * 600], stack[16 * 600];   /* a package's two items; a leaf has lc_ -1 */
++        int base1 = 0, nitems = 0, prev = 0, prevn = 0;   /* the previous (deeper) level's list */
++        for (int lvl = limit; lvl >= 1; lvl--) {
++            int start = nitems, p = 0, q = 0, pk = prevn / 2;
++            while (p < used || q < pk) {
++                if (q >= pk || (p < used && w[p] <= wt[prev + 2 * q] + wt[prev + 2 * q + 1])) {
++                    wt[nitems] = w[p]; lc_[nitems] = -1; rc_[nitems] = p++;
++                } else {
++                    wt[nitems] = wt[prev + 2 * q] + wt[prev + 2 * q + 1];
++                    lc_[nitems] = prev + 2 * q; rc_[nitems] = prev + 2 * q + 1; q++;
++                }
++                nitems++;
++            }
++            base1 = start; prev = start; prevn = nitems - start;
+         }
+-        while (kraft > full) {
+-            int best = -1;
+-            for (int i = 0; i < used; i++)
+-                if (len[sym[i]] < limit && (best < 0 || len[sym[i]] > len[sym[best]])) best = i;
+-            kraft -= full >> (len[sym[best]] + 1);
+-            len[sym[best]]++;
++        for (int i = 0; i < used; i++) len[sym[i]] = 0;
++        int sp = 0;
++        for (int i = 0; i < 2 * used - 2; i++) stack[sp++] = base1 + i;
++        while (sp) {
++            int it = stack[--sp];
++            if (lc_[it] < 0) len[sym[rc_[it]]]++;
++            else { stack[sp++] = lc_[it]; stack[sp++] = rc_[it]; }
+         }
+-        for (int i = used - 1; i >= 0; i--)
+-            while (len[sym[i]] > 1 && kraft + (full >> len[sym[i]]) <= full) kraft += full >> len[sym[i]], len[sym[i]]--;
+         return;
+     }
+ }

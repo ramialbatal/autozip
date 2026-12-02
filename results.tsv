@@ -200,3 +200,80 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-01	5.989928	5.509	6.195	6.266	1.97	3.15	5.44	discard	no note
 2026-12-01	5.989928	5.509	6.195	6.266	2.00	3.15	5.71	fail	normal: good 24 (was 32; 16 was tried) so the lazy start parse cuts the chain after a 24-byte match
 2026-12-01	5.979128	5.476	6.195	6.266	1.87	3.22	5.36	discard	fast: good 12 (was 8; 6 and 4 were tried) so the lazy start parse cuts the chain later after a 12-byte match
+2026-12-01	5.989928	5.509	6.195	6.266	1.96	3.27	4.98	discard	dynamic header: also build the code-length code with a 5-bit limit (was only 7) and keep the smaller header, all levels
+2026-12-01	6.039972	5.589	6.251	6.280	2.08	3.29	5.63	fail	split a block in two at the best of 7 cut points when cheaper, before the boundary slide, all levels
+2026-12-01					2.01			fail	write_block cleanup: trim a match's last byte into a literal when that is cheaper under the block's code, all levels
+2026-12-01	5.984204	5.509	6.195	6.249	1.97	3.25	5.47	discard	max: nice 96 (was 128) so optimal parse skips inside long matches sooner, with chain 270 (was 250)
+2026-12-01	5.976352	5.509	6.195	6.226	1.87	3.17	5.27	discard	max: re-priced last optimal-parse pass weighs entropy 10/32 (was 6/32)
+2026-12-01	5.958632	5.459	6.183	6.234	1.93	3.09	4.97	discard	block split cost: a symbol used once costs 5 bits in the header estimate (was 4), literals, lengths and distances, all levels
+2026-12-01					2.16			fail	normal and max only: split a block in two at the best of 7 cut points when cheaper, before the boundary slide (fast skips it, since the all-levels try put fast over budget)
+2026-12-01	5.884604	5.400	6.107	6.147	1.92	3.13	5.38	discard	block split: when one more chunk does not pay, try two chunks together before ending the block, all levels
+2026-12-01	5.990203	5.509	6.195	6.267	1.88	3.26	5.36	keep	normal and max only: write_block cleanup trims a match's last byte into a literal when cheaper under the block's code (fast skips it, where the all-levels try failed on time)
+2026-12-01	5.976280	5.509	6.195	6.225	1.85	3.26	5.35	discard	max: optimal parse distance prices weigh entropy 16/32 (was 8/32), as normal does
+2026-12-01	5.990225	5.509	6.195	6.267	1.95	3.17	5.40	keep	normal and max: write_block cleanup also trims a match's first byte into a literal when cheaper under the block's code
+2026-12-01	5.949737	5.431	6.195	6.223	2.00	2.96	5.24	discard	optimal parse pass 0: on a price tie a match replaces the earlier path (<= not <), as the cached-match passes do, all levels
+2026-12-01	5.990237	5.509	6.195	6.267	1.93	3.26	5.49	keep	normal and max: write_block cleanup also trims a match's last two bytes into literals when cheaper under the block's code
+2026-12-01					1.80	3.39		fail	normal and max: after the code variants, hill-climb the literal/length code lengths by swapping one length step between nearby symbols when header plus body shrinks
+2026-12-01	5.990264	5.509	6.195	6.267	1.94	3.20	5.47	keep	normal and max: write_block cleanup also trims a match's first two bytes into literals when cheaper under the block's code
+2026-12-01	5.990264	5.509	6.195	6.267	1.88	2.99	5.26	discard	write_block cleanup: up to 14 rounds (was 9) of turning short matches into literals and trimming, all levels
+2026-12-01					2.05			fail	length-limited Huffman by package-merge (optimal) instead of cap and repair, all levels
+2026-12-01	5.987311	5.506	6.192	6.264	1.98	3.20	5.18	discard	header variants: 14th count variant, flatten by adding 1/1024 of the block's token count to each used symbol, all levels
+2026-12-01	5.983313	5.509	6.207	6.234	1.92	3.16	5.03	discard	optimal parse: an unused literal or length symbol is priced 11 bits (was 9), all levels
+2026-12-01					1.94	5.76		fail	normal: second 3 (was 2), so literal and length prices weigh entropy 18/32 and distances 8/32 as max does
+2026-12-01	5.985380	5.509	6.198	6.248	1.87	3.24	5.25	discard	block split: merge neighbouring blocks once more after the boundary slide when one block is estimated cheaper than two, all levels
+2026-12-01	5.982986	5.509	6.195	6.245	1.86	2.99	5.57	discard	max: nice 192 (was 128) so the optimal parse's match search stops later on long matches
+2026-12-01	5.990269	5.509	6.195	6.267	1.96	3.19	5.09	keep	normal and max: write_block cleanup turns whole matches of up to 12 bytes (was 7) into literals when cheaper under the block's code
+2026-12-01	5.990674	5.509	6.195	6.268	1.89	3.16	6.20	fail	max: after the re-priced pass, one perturbed pass (entropy mix 12/32, distance 14/32, chain/4) kept only if the estimated cost falls
+2026-12-01	5.990537	5.509	6.196	6.267	1.95	3.19	5.33	keep	header code lengths: a 14th variant gives each unused literal between two used ones count 1, so the header repeats lengths instead of breaking zero runs, all levels
+2026-12-01	5.982340	5.509	6.196	6.242	1.89	3.14	5.34	discard	max: distance prices weigh entropy 12/32 (was 8/32) in the optimal parse, normal keeps 16/32
+2026-12-01	5.990537	5.509	6.196	6.267	1.93	3.03	5.08	discard	normal and max: write_block cleanup also trims a match's last three or first three bytes into literals when cheaper under the block's code
+2026-12-01	5.987495	5.509	6.207	6.246	1.94	2.95	5.08	discard	optimal parse: an unused literal or length symbol is priced 8 bits (was 9), all levels
+2026-12-01	5.990861	5.509	6.196	6.267	1.88	3.24	5.21	keep	header variant 14: also give each unused distance code between two used ones count 1 (was literals only), all levels
+2026-12-01	5.990893	5.509	6.196	6.267	2.07	2.98	5.30	fail	header code lengths: a 15th variant builds the codes from square-rooted counts (flatter, in proportion), all levels
+2026-12-01	5.990861	5.509	6.196	6.267	1.85	3.12	5.20	discard	normal and max: write_block cleanup turns whole matches of up to 24 bytes (was 12) into literals when cheaper under the block's code
+2026-12-01	5.985609	5.494	6.196	6.267	1.91	3.19	5.35	discard	fast: distance prices weigh entropy 16/32 (was 8/32) in the optimal parse, as normal does
+2026-12-01	5.987707	5.511	6.198	6.255	1.88	3.16	5.27	discard	optimal parse: an unused distance code is priced 5 bits (was 7), all levels
+2026-12-01	5.990861	5.509	6.196	6.267	1.88	3.15	5.36	discard	no note
+2026-12-01	4.068732	3.688	4.229	4.289	1.69	2.71	4.50	discard	libdeflate-style match finder: chains on a 4-byte hash plus a separate length-3 table (latest position, within 4096), all levels
+2026-12-01	6.039513	5.581	6.226	6.311	1.94	3.25	5.51	keep	block split: after merging, try splitting each block at its quarter points when two blocks are estimated cheaper, then slide, all levels
+2026-12-01	6.036945	5.591	6.247	6.273	1.90	3.11	5.27	discard	block split: after a quarter-point split succeeds, try the first half again so a block can split repeatedly, all levels
+2026-12-01	6.040589	5.588	6.253	6.280	1.94	3.44	5.48	fail	block split: after merging, try splitting each block at its eighth points (was quarter points) when two blocks are estimated cheaper, all levels
+2026-12-01	6.053597	5.598	6.261	6.302	1.99	3.23	5.75	fail	block split: run the quarter-point split and the boundary slide twice, so blocks made by the first slide can split again, all levels
+2026-12-01					1.89	3.33		fail	normal only: run the quarter-point split and the boundary slide twice (the all-levels try went over budget at max and fast)
+2026-12-01	6.035623	5.591	6.231	6.285	1.99	2.91	5.55	discard	block boundary slide starts at step 256 (was 128), all levels
+2026-12-01					2.01			fail	fast: cleanup may also trim a match's last byte into a literal (trim on at all levels, was normal and max only)
+2026-12-01					2.02			fail	package-merge optimal length-limited Huffman replaces the cap-and-repair heuristic, all levels
+2026-12-02					1.92	3.36		fail	normal only: package-merge optimal length-limited Huffman codes replace cap-and-repair (fast keeps it, all-levels try failed on time; max lost with it)
+2026-12-02					2.02			fail	header: code-length code also tried from flattened counts (each used count plus total/4), all levels
+2026-12-02	6.039536	5.581	6.226	6.311	1.97	3.24	5.43	keep	header code lengths: a 15th variant is variant 14 (unused codes between used ones count 1) flattened by adding total/64 to each used count, all levels
+2026-12-02	6.029346	5.581	6.226	6.280	1.99	3.26	5.74	fail	max only: try splitting each block at its eighth points (was quarter points); fast and normal keep quarter points
+2026-12-02					2.06			fail	normal: distance prices weigh entropy 24/32 (was 16/32) in the optimal parse
+2026-12-02					2.01			fail	re-priced last optimal-parse pass weighs entropy 4/32 (was 6/32; 10/32 was tried), all levels using it
+2026-12-02					1.98	3.44		fail	normal and max: lazy start parse drops length-3 matches farther than 4096 (was 6144); fast keeps 8192
+2026-12-02					2.02			fail	block split: merge neighbouring blocks again after the boundary slide (a slide can make two blocks cheaper joined), all levels
+2026-12-02	6.039536	5.581	6.226	6.311	1.96	3.28	5.63	keep	write_block cleanup: trim up to 3 bytes (was 2) off a match's end or start into literals, one shared loop, normal and max
+2026-12-02	6.038836	5.580	6.226	6.311	1.98	3.24	5.53	discard	write_block cleanup: at most 4 rounds (was 9), same output expected, saves time, all levels
+2026-12-02	6.037041	5.581	6.250	6.280	1.95	3.24	5.75	fail	optimal parse prices: an unused literal is priced 10 bits, an unused length code 8 bits (was 9 for both), all levels
+2026-12-02					1.98	3.35		fail	lazy start parse: defer to the match at i only if it is at least 2 bytes longer than the match at i - 1 (was 1), all levels
+2026-12-02					1.97	3.32		fail	optimal parse: an unused distance code is priced 6 bits (was 7), all levels
+2026-12-02					1.87	3.38		fail	max: the re-priced last pass runs twice (second bit 2), each kept only if the estimate shrinks
+2026-12-02	6.039536	5.581	6.226	6.311	2.00	3.29	5.70	fail	write_block cleanup: trim up to 5 bytes (was 3) off a match's end or start into literals, normal and max
+2026-12-02	6.030439	5.581	6.226	6.284	1.93	3.23	5.51	discard	max: distance prices weigh entropy 16/32 (was 8/32) in the optimal parse, as normal does; fast unchanged
+2026-12-02					2.01			fail	header code lengths: a 16th variant is variant 14 (unused codes between used ones count 1) flattened by adding total/16 (was total/64) to each used count, all levels
+2026-12-02					1.94	3.32		fail	optimal parse later passes: a match replaces a path only if strictly cheaper (< not <=), as pass 0 does, all levels
+2026-12-02					2.02			fail	header run-length: modes 8..15 cap repeat code 16 at 3 repeats, all levels
+2026-12-02	6.039536	5.581	6.226	6.311	1.94	3.19	5.48	discard	optimal parse: when a middle pass returns the same tokens as the one before, skip to the last pass (converged; same output, less time), all levels
+2026-12-02	6.041414	5.581	6.226	6.317	1.96	3.21	6.03	fail	max: after the re-priced pass, pick per segment (between shared token boundaries, 8KB+) whichever of the two parses is estimated cheaper, then keep the merge only if the whole estimate shrinks
+2026-12-02					2.02			fail	optimal parse prices: an unused literal is priced 12 bits (was 9; lengths and distances unchanged), all levels
+2026-12-02					2.00	3.31		fail	write_block cleanup: up to 12 rounds (was 9) so slow-converging blocks finish, all levels
+2026-12-02					1.97	3.43		fail	max only: 4-byte hash chains plus a separate nearest-position table for 3-byte matches within 4096 (libdeflate style), in lazy start and optimal parse
+2026-12-02					1.97	3.33		fail	find: once a match of 32+ bytes is found, cut the remaining chain budget to a quarter (all levels)
+2026-12-02					2.03			fail	optimal parse: stop early when a middle pass gains under 80 bits (ECT style) and jump to the last pass, all levels
+2026-12-02					1.97	3.35		fail	lazy start parse: also drop 4-byte matches farther than 16384 (new: only 3-byte matches were filtered), all levels
+2026-12-02					2.02			fail	max only: optimal parse prices every pass after the first per split block (was only the last pass)
+2026-12-02					1.94	3.37		fail	distance code flattening adds the distance total / flat (was the literal total / flat) to each count, all levels
+2026-12-02					2.01			fail	max only: two sweeps of the block boundary slide (all levels was tried; fast and normal keep one)
+2026-12-02					2.03			fail	write_block cleanup: a whole short match becomes literals only when strictly cheaper (< not <=), all levels
+2026-12-02	6.039536	5.581	6.226	6.311	1.97	3.25	5.43	discard	optimal parse later passes: look up the distance price once per stored match, not per length (same output, less time), all levels
+2026-12-02	6.037671	5.581	6.226	6.305	1.86	3.29	9.85	fail	max: block split also finds cut points as a shortest path over chunk boundaries (blocks up to 12 chunks), kept if cheaper than the greedy split
+2026-12-02					2.01			fail	optimal parse prices: the real code lengths come from codes capped at 12 bits (was 15), so rare symbols are priced as the block will write them, all levels

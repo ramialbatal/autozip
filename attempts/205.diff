@@ -1,0 +1,17 @@
+diff --git a/codec.py b/codec.py
+index 8163d70..3956d40 100644
+--- a/codec.py
++++ b/codec.py
+@@ -226,6 +226,12 @@ static void write_block(Enc *e, int final) {
+             if (ok && ll[257 + c] && dl[d] && lits <= ll[257 + c] + LEXT[c] + dl[d] + DEXT[d]) {
+                 for (int k = 0; k < t.len; k++) mine[m++] = (Token){e->in[at + k], 0};
+                 changed = 1;
++            } else if (t.dist && t.len > 3 && ll[257 + c] && ll[e->in[at + t.len - 1]] && ll[257 + e->lcode[t.len - 1]] &&
++                       ll[257 + e->lcode[t.len - 1]] + LEXT[e->lcode[t.len - 1]] + ll[e->in[at + t.len - 1]] <
++                       ll[257 + c] + LEXT[c]) {   /* trim the last byte into a literal when that is cheaper */
++                mine[m++] = (Token){(uint16_t)(t.len - 1), t.dist};
++                mine[m++] = (Token){e->in[at + t.len - 1], 0};
++                changed = 1;
+             } else mine[m++] = t;
+             at += t.dist ? t.len : 1;
+         }

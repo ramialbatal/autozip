@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index 424669c..055576d 100644
+--- a/codec.py
++++ b/codec.py
+@@ -651,7 +651,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
+ 
+     fixed = second > 1;
+-    trim = second > 1;
++    trim = 1;
+     if (second > 2) mix = 18;
+     if (second == 2) dmix = 16;
+     Token *all = e.tok;

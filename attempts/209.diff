@@ -1,0 +1,64 @@
+diff --git a/codec.py b/codec.py
+index 8163d70..45552ea 100644
+--- a/codec.py
++++ b/codec.py
+@@ -385,6 +385,32 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+             if (k) k--;
+         } else k++;
+     }
++    for (int k = 0; fixed && k < nb; k++) {   /* split a block in two at the best of 7 cut points, if that is cheaper */
++        int len = cut[k + 1] - cut[k];
++        if (len < 64 || nb >= 2 * (total / CHUNK + 1)) continue;
++        uint64_t best = cost(lc[k], dc[k]);
++        int at = 0;
++        uint32_t bf[288], bd[30];
++        for (int j = 1; j < 8; j++) {
++            uint32_t af[288] = {0}, ad[30] = {0}, rf[288], rd[30];
++            int c = cut[k] + len * j / 8;
++            count_tokens(e, all + cut[k], c - cut[k], af, ad);
++            af[256] = 1;
++            for (int s = 0; s < 288; s++) rf[s] = lc[k][s] - af[s] + (s == 256);
++            for (int d = 0; d < 30; d++) rd[d] = dc[k][d] - ad[d];
++            uint64_t both = cost(af, ad) + cost(rf, rd);
++            if (both < best) { best = both; at = c; memcpy(bf, rf, sizeof rf); memcpy(bd, rd, sizeof rd); }
++        }
++        if (!at) continue;
++        memmove(lc + k + 2, lc + k + 1, sizeof(uint32_t[288]) * (nb - k - 1));
++        memmove(dc + k + 2, dc + k + 1, sizeof(uint32_t[30]) * (nb - k - 1));
++        memmove(cut + k + 2, cut + k + 1, sizeof(int) * (nb - k));
++        for (int s = 0; s < 288; s++) lc[k][s] = lc[k][s] - bf[s] + (s == 256);
++        for (int d = 0; d < 30; d++) dc[k][d] -= bd[d];
++        memcpy(lc[k + 1], bf, sizeof bf); memcpy(dc[k + 1], bd, sizeof bd);
++        cut[k + 1] = at;
++        nb++;
++    }
+     for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
+         for (int step = 128; step >= 1; step /= 2)
+             for (int dir = -1, moved = 1; moved || dir < 0;) {
+@@ -409,7 +435,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+ 
+ /* Write all tokens, each block in its own best form. */
+ static void write_all(Enc *e, Token *all, int total) {
+-    int maxb = total / CHUNK + 1, *cut = malloc(sizeof(int) * (maxb + 1));
++    int maxb = 2 * (total / CHUNK + 1), *cut = malloc(sizeof(int) * (maxb + 1));
+     uint32_t (*lc)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*dc)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+     if (!cut || !lc || !dc) { free(cut); free(lc); free(dc); return; }
+     int nb = split(e, all, total, cut, lc, dc);
+@@ -425,7 +451,7 @@ static void write_all(Enc *e, Token *all, int total) {
+ }
+ 
+ static uint64_t total_cost(Enc *e, Token *all, int total) {   /* estimated bits of the whole file, split into blocks */
+-    int maxb = total / CHUNK + 1, *cut = malloc(sizeof(int) * (maxb + 1));
++    int maxb = 2 * (total / CHUNK + 1), *cut = malloc(sizeof(int) * (maxb + 1));
+     uint32_t (*lc)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*dc)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+     uint64_t sum = 0;
+     int nb = cut && lc && dc ? split(e, all, total, cut, lc, dc) : 0;
+@@ -486,7 +512,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+     Token *hit = malloc(sizeof(Token) * room);
+     if (!best || !pl || !pd || !res || !off || !hit) BAIL
+     for (int pass = 0; pass < passes; pass++) {
+-        int maxb = total / CHUNK + 1, nb = 1, *cut = malloc(sizeof(int) * (maxb + 1));
++        int maxb = 2 * (total / CHUNK + 1), nb = 1, *cut = malloc(sizeof(int) * (maxb + 1));
+         uint32_t (*bl)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*bd)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+         size_t *edge = malloc(sizeof(size_t) * (maxb + 1));
+         Price *pr = malloc(sizeof(Price) * maxb);

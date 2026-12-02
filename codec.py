@@ -193,6 +193,7 @@ static uint64_t bits(const uint32_t *lf, const uint32_t *df, const uint8_t *ll, 
     return b;
 }
 
+static int trim;   /* cleanup may also trim a match's last byte into a literal */
 /* Write the tokens from start to done as one block, in whichever form is smallest. */
 static void write_block(Enc *e, int final) {
     uint32_t lf[288] = {0}, df[30] = {0};
@@ -218,7 +219,7 @@ static void write_block(Enc *e, int final) {
         memcpy(old, mine, sizeof(Token) * e->nt);
         for (int i = 0, n = e->nt; i < n; i++) {
             Token t = old[i];
-            int c = t.dist ? e->lcode[t.len] : 0, d = t.dist ? dcode(t.dist) : 0, lits = 0, ok = t.dist && t.len <= 7;
+            int c = t.dist ? e->lcode[t.len] : 0, d = t.dist ? dcode(t.dist) : 0, lits = 0, ok = t.dist && t.len <= (trim ? 12 : 7);
             for (int k = 0; ok && k < t.len; k++) {
                 lits += ll[e->in[at + k]];
                 ok = ll[e->in[at + k]] > 0;
@@ -226,7 +227,24 @@ static void write_block(Enc *e, int final) {
             if (ok && ll[257 + c] && dl[d] && lits <= ll[257 + c] + LEXT[c] + dl[d] + DEXT[d]) {
                 for (int k = 0; k < t.len; k++) mine[m++] = (Token){e->in[at + k], 0};
                 changed = 1;
-            } else mine[m++] = t;
+            } else {
+                /* else trim 1 to 3 bytes off the end, then off the start, when they are cheaper as literals */
+                int done = 0;
+                for (int k = 1; trim && !done && t.dist && ll[257 + c] && dl[d] && k <= 3 && t.len > MINLEN + k - 1; k++) {
+                    int lc = e->lcode[t.len - k];
+                    for (int front = 0; front < 2 && !done; front++) {
+                        const uint8_t *b = e->in + at + (front ? 0 : t.len - k);
+                        int lit = 0, ok = ll[257 + lc] > 0;
+                        for (int j = 0; j < k; j++) { lit += ll[b[j]]; ok = ok && ll[b[j]]; }
+                        if (!ok || ll[257 + lc] + LEXT[lc] + lit >= ll[257 + c] + LEXT[c]) continue;
+                        if (front) for (int j = 0; j < k; j++) mine[m++] = (Token){b[j], 0};
+                        mine[m++] = (Token){(uint16_t)(t.len - k), t.dist};
+                        if (!front) for (int j = 0; j < k; j++) mine[m++] = (Token){b[j], 0};
+                        done = changed = 1;
+                    }
+                }
+                if (!done) mine[m++] = t;
+            }
             at += t.dist ? t.len : 1;
         }
         e->nt = m;
@@ -239,15 +257,15 @@ static void write_block(Enc *e, int final) {
     uint64_t body = bits(lf, df, ll, dl);
     uint32_t tot = 0;
     for (int s = 0; s < 286; s++) tot += lf[s];
-    for (int part = 0; part < 3; part++) for (int v = 0; v < 13; v++) {   /* log2 rounded 5 ways, or flattened */
+    for (int part = 0; part < 3; part++) for (int v = 0; v < 15; v++) {   /* log2 rounded 5 ways, or flattened */
         uint32_t sl[288] = {0}, sd[30] = {0};
         uint8_t ll2[288] = {0}, dl2[30], rs2[318], rx2[318], cl2[19];
         int hl2, hd2, hc2, nr2;
         double bias = v == 0 ? 0.5 : v == 1 ? 0.0 : v == 2 ? 1.0 : v == 3 ? 0.25 : 0.75;
-        uint32_t flat = v == 5 ? 256 : v == 6 ? 64 : v == 7 ? 16 : 1u << 31; /* v 8 to 12: capped */
-        int cap = v > 7 ? v > 11 ? 12 : v > 10 ? 10 : 29 - 2 * v : 15;
-        for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? 0 : v > 4 ? lf[s] + tot / flat : 1u << (int)(log2(lf[s]) + bias);
-        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? 0 : v > 4 ? df[d] + tot / flat : 1u << (int)(log2(df[d]) + bias);
+        uint32_t flat = v == 5 ? 256 : v == 6 || v == 14 ? 64 : v == 7 ? 16 : 1u << 31; /* v 8 to 12: capped */
+        int cap = v >= 13 ? 15 : v > 7 ? v > 11 ? 12 : v > 10 ? 10 : 29 - 2 * v : 15;
+        for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? (v >= 13 && s > 0 && s < 255 && lf[s - 1] && lf[s + 1]) : v == 13 ? lf[s] : v > 4 ? lf[s] + tot / flat : 1u << (int)(log2(lf[s]) + bias);
+        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? (v >= 13 && d > 0 && d < 29 && df[d - 1] && df[d + 1]) : v > 4 ? df[d] + tot / flat : 1u << (int)(log2(df[d]) + bias);
         if (part == 1) memcpy(ll2, ll, 286); else lengths(sl, 286, cap, ll2);
         if (part == 2) memcpy(dl2, dl, 30); else lengths(sd, 30, cap, dl2);
         if (!memcmp(ll2, ll, 286) && !memcmp(dl2, dl, 30)) continue;
@@ -384,6 +402,31 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
             nb--;
             if (k) k--;
         } else k++;
+    }
+    for (int k = 0; k < nb && nb < total / CHUNK + 1; k++) {   /* try splitting a block at its quarter points */
+        int a = cut[k], n = cut[k + 1] - a, best_at = 0;
+        uint64_t best_cost = cost(lc[k], dc[k]);
+        uint32_t bf[288], bd[30], af[288], ad[30], pf[288], pd[30];
+        for (int q = 1; q < 4 && n >= 8; q++) {
+            int at = a + n * q / 4;
+            memset(af, 0, sizeof af); memset(ad, 0, sizeof ad);
+            count_tokens(e, all + a, at - a, af, ad);
+            af[256] = 1;
+            for (int s = 0; s < 288; s++) pf[s] = lc[k][s] + (s == 256) - af[s];
+            for (int d = 0; d < 30; d++) pd[d] = dc[k][d] - ad[d];
+            uint64_t c = cost(af, ad) + cost(pf, pd);
+            if (c < best_cost) { best_cost = c; best_at = at; memcpy(bf, af, sizeof bf); memcpy(bd, ad, sizeof bd); }
+        }
+        if (!best_at) continue;
+        for (int s = 0; s < 288; s++) pf[s] = lc[k][s] + (s == 256) - bf[s];
+        for (int d = 0; d < 30; d++) pd[d] = dc[k][d] - bd[d];
+        memmove(lc + k + 2, lc + k + 1, sizeof(uint32_t[288]) * (nb - k - 1));
+        memmove(dc + k + 2, dc + k + 1, sizeof(uint32_t[30]) * (nb - k - 1));
+        memmove(cut + k + 2, cut + k + 1, sizeof(int) * (nb - k));
+        memcpy(lc[k], bf, sizeof bf); memcpy(dc[k], bd, sizeof bd);
+        memcpy(lc[k + 1], pf, sizeof pf); memcpy(dc[k + 1], pd, sizeof pd);
+        cut[k + 1] = best_at;
+        nb++;
     }
     for (int k = 0; k + 1 < nb; k++)   /* slide each boundary by shrinking steps while the two blocks get cheaper */
         for (int step = 128; step >= 1; step /= 2)
@@ -599,6 +642,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
 
     fixed = second > 1;
+    trim = second > 1;
     if (second > 2) mix = 18;
     if (second == 2) dmix = 16;
     Token *all = e.tok;

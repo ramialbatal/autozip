@@ -1,0 +1,21 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..6cfaa05 100644
+--- a/codec.py
++++ b/codec.py
+@@ -528,6 +528,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+     size_t *off = malloc(sizeof(size_t) * (n + 2)), used = 0, room = 1 << 20;
+     Token *hit = malloc(sizeof(Token) * room);
+     if (!best || !pl || !pd || !res || !off || !hit) BAIL
++    uint32_t last = 0;
+     for (int pass = 0; pass < passes; pass++) {
+         int maxb = total / CHUNK + 1, nb = 1, *cut = malloc(sizeof(int) * (maxb + 1));
+         uint32_t (*bl)[288] = malloc(sizeof(uint32_t[288]) * maxb), (*bd)[30] = malloc(sizeof(uint32_t[30]) * maxb);
+@@ -618,6 +619,8 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+                 i += top - 1;
+             }
+         }
++        if (pass && pass < passes - 2 && last <= best[n] + 80 * 32) pass = passes - 2;   /* gained under 80 bits: go to the last pass */
++        last = best[n];
+         int k = 0;
+         for (size_t i = n; i > 0; i -= pl[i]) res[k++] = (Token){pl[i], pd[i]};
+         total = k;

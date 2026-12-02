@@ -1,0 +1,15 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..b34d7a7 100644
+--- a/codec.py
++++ b/codec.py
+@@ -555,8 +555,8 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             for (int d = 0; d < 30; d++) dsum += bd[k][d];
+             uint32_t lp[286], dp[30];
+             uint8_t hl[288], hd[30];
+-            lengths(bl[k], 286, 15, hl);
+-            lengths(bd[k], 30, 15, hd);
++            lengths(bl[k], 286, 12, hl);
++            lengths(bd[k], 30, 12, hd);
+             for (int s = 0; s < 286; s++) lp[s] = bl[k][s] ? (uint32_t)(mix * log2(lsum / bl[k][s]) + (32 - mix) * hl[s] + 0.5) : 9 * 32;
+             for (int d = 0; d < 30; d++) dp[d] = bd[k][d] ? (uint32_t)(dmix * log2(dsum / bd[k][d]) + (32 - dmix) * hd[d] + 0.5) : 7 * 32;
+             for (int s = 0; s < 256; s++) pr[k].lit[s] = lp[s];

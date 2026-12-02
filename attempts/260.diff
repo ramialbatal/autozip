@@ -1,0 +1,16 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..ba72877 100644
+--- a/codec.py
++++ b/codec.py
+@@ -228,9 +228,9 @@ static void write_block(Enc *e, int final) {
+                 for (int k = 0; k < t.len; k++) mine[m++] = (Token){e->in[at + k], 0};
+                 changed = 1;
+             } else {
+-                /* else trim 1 to 3 bytes off the end, then off the start, when they are cheaper as literals */
++                /* else trim 1 to 5 bytes off the end, then off the start, when they are cheaper as literals */
+                 int done = 0;
+-                for (int k = 1; trim && !done && t.dist && ll[257 + c] && dl[d] && k <= 3 && t.len > MINLEN + k - 1; k++) {
++                for (int k = 1; trim && !done && t.dist && ll[257 + c] && dl[d] && k <= 5 && t.len > MINLEN + k - 1; k++) {
+                     int lc = e->lcode[t.len - k];
+                     for (int front = 0; front < 2 && !done; front++) {
+                         const uint8_t *b = e->in + at + (front ? 0 : t.len - k);

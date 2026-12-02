@@ -1,0 +1,79 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..d980905 100644
+--- a/codec.py
++++ b/codec.py
+@@ -477,10 +477,22 @@ static uint64_t total_cost(Enc *e, Token *all, int total) {   /* estimated bits
+     return nb ? sum : ~0ull;
+ }
+ 
+-static uint32_t hash(const uint8_t *p) { return ((uint32_t)p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u >> (32 - HBITS); }
++static int h4;   /* chains hold 4-byte matches, a small table of the latest position holds the 3-byte ones */
++static int32_t head3[1 << 15];
++static uint32_t hash(const uint8_t *p) {
++    return (h4 ? (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3] : (uint32_t)p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u >> (32 - HBITS);
++}
++static uint32_t hash3(const uint8_t *p) { return ((uint32_t)p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u >> 17; }
++/* The nearest earlier copy of just 3 bytes, if near enough to pay; 0 if none. */
++static int near3(Enc *e, size_t i) {
++    int32_t c = head3[hash3(e->in + i)];
++    return c >= 0 && i - c <= 4096 && !memcmp(e->in + c, e->in + i, 3) ? (int)(i - c) : 0;
++}
+ 
+ static void insert(Enc *e, size_t i) {
+     if (i + MINLEN > e->n) return;
++    if (h4) head3[hash3(e->in + i)] = (int32_t)i;
++    if (i + (h4 ? 4 : MINLEN) > e->n) return;
+     uint32_t h = hash(e->in + i);
+     e->prev[i & (WSIZE - 1)] = e->head[h];
+     e->head[h] = (int32_t)i;
+@@ -504,7 +516,7 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+     if (i + MINLEN > e->n) return 0;
+     const uint8_t *a = e->in + i;
+     int best = 0, most = e->n - i < MAXLEN ? (int)(e->n - i) : MAXLEN;
+-    for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && chain-- > 0; c = e->prev[c & (WSIZE - 1)]) {
++    for (int32_t c = i + (h4 ? 4 : MINLEN) <= e->n ? e->head[hash(a)] : -1; c >= 0 && (int64_t)i - c <= WSIZE && chain-- > 0; c = e->prev[c & (WSIZE - 1)]) {
+         const uint8_t *b = e->in + c;
+         if (b[best] != a[best]) continue;   /* cannot be longer than the best so far */
+         int len = common(a, b, most);
+@@ -514,6 +526,7 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+             if (len >= nice || len == most) break;
+         }
+     }
++    if (h4 && best < MINLEN && (*dist = near3(e, i))) best = MINLEN;
+     insert(e, i);
+     return best >= MINLEN ? best : 0;
+ }
+@@ -567,6 +580,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+         int blk = 0;
+         const uint32_t *lit = pr[0].lit, *lc = pr[0].lc, *dc = pr[0].dc;
+         memset(e->head, 0xff, sizeof(int32_t) << HBITS);
++        memset(head3, 0xff, sizeof(head3));
+         memset(e->prev, 0xff, sizeof(int32_t) * WSIZE);
+         for (size_t i = 0; i <= n; i++) best[i] = 0xffffffffu;
+         best[0] = 0;
+@@ -592,13 +606,15 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+             const uint8_t *a = e->in + i;
+             int most = n - i < MAXLEN ? (int)(n - i) : MAXLEN, top = MINLEN - 1, left = chain;
+             uint16_t md[MAXLEN + 2];
+-            for (int32_t c = e->head[hash(a)]; c >= 0 && (int64_t)i - c <= WSIZE && left-- > 0; c = e->prev[c & (WSIZE - 1)]) {
++            for (int32_t c = i + (h4 ? 4 : MINLEN) <= n ? e->head[hash(a)] : -1; c >= 0 && (int64_t)i - c <= WSIZE && left-- > 0; c = e->prev[c & (WSIZE - 1)]) {
+                 const uint8_t *b = e->in + c;
+                 if (top >= MINLEN && b[top] != a[top]) continue;   /* cannot give a longer length */
+                 int len = common(a, b, most);
+                 for (; top < len; top++) md[top + 1] = (uint16_t)(i - c);
+                 if (len == most) break;
+             }
++            int d3;
++            if (h4 && top < MINLEN && (d3 = near3(e, i))) md[top = MINLEN] = (uint16_t)d3;
+             for (int l = MINLEN; l <= top; l++) {
+                 uint32_t c = base + lc[l] + dc[dcode(md[l])];
+                 if (c < best[i + l]) { best[i + l] = c; pl[i + l] = (uint16_t)l; pd[i + l] = md[l]; }
+@@ -641,6 +657,8 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+     for (int c = 0; c < 29; c++)
+         for (int l = LBASE[c]; l < LBASE[c] + (1 << LEXT[c]) && l <= MAXLEN; l++) e.lcode[l] = (uint8_t)c;
+ 
++    memset(head3, 0xff, sizeof(head3));
++    h4 = second > 2;
+     fixed = second > 1;
+     trim = second > 1;
+     if (second > 2) mix = 18;

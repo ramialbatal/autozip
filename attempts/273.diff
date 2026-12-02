@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..6c2514d 100644
+--- a/codec.py
++++ b/codec.py
+@@ -534,7 +534,7 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+         size_t *edge = malloc(sizeof(size_t) * (maxb + 1));
+         Price *pr = malloc(sizeof(Price) * maxb);
+         if (!cut || !bl || !bd || !edge || !pr) { free(cut); free(bl); free(bd); free(edge); free(pr); BAIL }
+-        if (pass == passes - 1 && (passes > 3 || again)) {
++        if ((pass == passes - 1 && (passes > 3 || again)) || (pass && passes > 3 && mix == 18)) {
+             nb = split(e, all, total, cut, bl, bd);
+             size_t at = 0;
+             for (int k = 0; k < nb; k++) {
