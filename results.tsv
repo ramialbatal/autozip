@@ -268,3 +268,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02					2.00	3.31		fail	write_block cleanup: up to 12 rounds (was 9) so slow-converging blocks finish, all levels
 2026-12-02					1.97	3.43		fail	max only: 4-byte hash chains plus a separate nearest-position table for 3-byte matches within 4096 (libdeflate style), in lazy start and optimal parse
 2026-12-02					1.97	3.33		fail	find: once a match of 32+ bytes is found, cut the remaining chain budget to a quarter (all levels)
+2026-12-02					2.03			fail	optimal parse: stop early when a middle pass gains under 80 bits (ECT style) and jump to the last pass, all levels
