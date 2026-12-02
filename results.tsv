@@ -272,3 +272,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02					1.97	3.35		fail	lazy start parse: also drop 4-byte matches farther than 16384 (new: only 3-byte matches were filtered), all levels
 2026-12-02					2.02			fail	max only: optimal parse prices every pass after the first per split block (was only the last pass)
 2026-12-02					1.94	3.37		fail	distance code flattening adds the distance total / flat (was the literal total / flat) to each count, all levels
+2026-12-02					2.01			fail	max only: two sweeps of the block boundary slide (all levels was tried; fast and normal keep one)
