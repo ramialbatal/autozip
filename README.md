@@ -13,14 +13,6 @@ And every file it makes still opens in any unzip tool.**
 <a href="#the-score-never-changes"><img src="https://img.shields.io/badge/score-fixed_before_round_1-1a7f37" alt="Score fixed before round 1"></a>
 <a href="#license"><img src="https://img.shields.io/badge/license-MIT-bc4c00" alt="MIT license"></a>
 
-<table>
-<tr>
-<td align="center" width="33%"><h3>Smaller and faster</h3>than Google's zopfli: the goal for <code>max</code></td>
-<td align="center" width="33%"><h3>3 speed levels</h3>each with a fixed time budget</td>
-<td align="center" width="33%"><h3>Every change by AI</h3>starting from zip's own algorithm</td>
-</tr>
-</table>
-
 **[In one minute](#in-one-minute) · [Where it stands](#where-it-stands) · [How we measure](#how-we-measure) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself)**
 
 </div>
