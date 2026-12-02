@@ -273,3 +273,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02					2.02			fail	max only: optimal parse prices every pass after the first per split block (was only the last pass)
 2026-12-02					1.94	3.37		fail	distance code flattening adds the distance total / flat (was the literal total / flat) to each count, all levels
 2026-12-02					2.01			fail	max only: two sweeps of the block boundary slide (all levels was tried; fast and normal keep one)
+2026-12-02					2.03			fail	write_block cleanup: a whole short match becomes literals only when strictly cheaper (< not <=), all levels
