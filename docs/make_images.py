@@ -161,6 +161,17 @@ def progress(t):
     return themed(w, h, body, f'Every experiment and the best score so far: {best:.2f}%' if best is not None else 'No experiments yet')
 
 
+def text_box(x, y, text, size, anchor):
+    """A label's rough box (left, top, right, bottom), at about 0.6 em per character, from its baseline."""
+    width = 0.6 * size * len(text)
+    left = {'start': x, 'middle': x - width / 2, 'end': x - width}[anchor]
+    return left, y - size, left + width, y + 0.3 * size
+
+
+def overlaps(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
 def levels(t):
     """The best version's three levels against the reference encoders, with each level's time budget."""
     w, h, l, r, top, bottom = 820, 470, 76, 40, 100, 70
@@ -199,9 +210,11 @@ def levels(t):
                     f'stroke-width="1.2" stroke-dasharray="5 4"/>')
         body.append(f'<text x="{bx:.1f}" y="{top - 14}" text-anchor="middle" font-size="12" fill="{t["ink2"]}">'
                     f'{level}: {bench.BUDGETS[level]}x</text>')
+    taken = []  # the labels placed so far, so ours can move out of their way
     for name, s, v, (dx, dy, side) in REFERENCES:
         body.append(f'<circle cx="{x(s):.1f}" cy="{y(v):.1f}" r="6" fill="none" stroke="{t["other"]}" stroke-width="2.5"/>')
         body.append(f'<text x="{x(s) + dx:.1f}" y="{y(v) + dy:.1f}" text-anchor="{side}" font-size="13" fill="{t["ink"]}">{name}</text>')
+        taken.append(text_box(x(s) + dx, y(v) + dy, name, 13, side))
     groups = []  # autozip's levels, one label for levels that sit on top of each other
     for level, s, v in sorted(ours, key=lambda e: e[1]):
         if groups and abs(x(s) - x(groups[-1][-1][1])) < 30 and abs(y(v) - y(groups[-1][-1][2])) < 14:
@@ -211,10 +224,15 @@ def levels(t):
     for group in groups:
         for _, s, v in group:
             body.append(f'<circle cx="{x(s):.1f}" cy="{y(v):.1f}" r="7" fill="{t["accent"]}" stroke="{t["card"]}" stroke-width="1.5"/>')
-        mid, v = (x(group[0][1]) + x(group[-1][1])) / 2, max(e[2] for e in group)
-        names = sorted((e[0] for e in group), key=bench.LEVELS.index)
-        body.append(f'<text x="{mid:.1f}" y="{y(v) - 13:.1f}" text-anchor="middle" font-size="13.5" font-weight="600" '
-                    f'fill="{t["ink"]}">{", ".join(names)}</text>')
+        mid = (x(group[0][1]) + x(group[-1][1])) / 2
+        label = ', '.join(sorted((e[0] for e in group), key=bench.LEVELS.index))
+        for ly in (y(max(e[2] for e in group)) - 13, y(min(e[2] for e in group)) + 24):  # above the dots, else below
+            box = text_box(mid, ly, label, 13.5, 'middle')
+            if not any(overlaps(box, other) for other in taken):
+                break
+        taken.append(box)
+        body.append(f'<text x="{mid:.1f}" y="{ly:.1f}" text-anchor="middle" font-size="13.5" font-weight="600" '
+                    f'fill="{t["ink"]}">{label}</text>')
     lx = w - r - 176  # the legend, top right: shape and colour both say which is which
     body.append(f'<circle cx="{lx}" cy="{top - 19}" r="6" fill="{t["accent"]}"/>'
                 f'<text x="{lx + 11}" y="{top - 14.5}" font-size="12.5" fill="{t["ink"]}">autozip</text>'

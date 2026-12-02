@@ -45,7 +45,7 @@
 <circle cx="747.1" cy="132.4" r="6" fill="none" stroke="#afb8c1" stroke-width="2.5"/>
 <text x="735.1" y="122.4" text-anchor="end" font-size="13" fill="#1f2328">zopfli (Google)</text>
 <circle cx="191.0" cy="160.8" r="7" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
-<text x="191.0" y="147.8" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328">fast</text>
+<text x="191.0" y="184.8" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328">fast</text>
 <circle cx="268.4" cy="133.2" r="7" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
 <text x="268.4" y="120.2" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328">normal</text>
 <circle cx="406.3" cy="129.5" r="7" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
