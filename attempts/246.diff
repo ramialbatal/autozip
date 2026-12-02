@@ -1,0 +1,50 @@
+diff --git a/codec.py b/codec.py
+index 424669c..69121ba 100644
+--- a/codec.py
++++ b/codec.py
+@@ -57,6 +57,7 @@ static int dcode(int d) {   /* the distance code: two codes per power of two */
+ }
+ 
+ /* Huffman code lengths of at most limit bits. Ties go by symbol, so the same counts always give the same code. */
++static int exact;   /* length-limited codes by package-merge, not cap and repair */
+ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
+     uint32_t c[288], w[576];
+     int sym[288], parent[576], depth[576], used = 0;
+@@ -95,6 +96,29 @@ static void lengths(const uint32_t *count, int n, int limit, uint8_t *len) {
+             if (depth[i] > longest) longest = depth[i];
+         }
+         if (longest <= limit) return;
++        if (exact) {   /* package-merge: the best code of at most limit bits */
++            uint64_t pw[16][576];
++            uint8_t pleaf[16][576];
++            int pn[16], need = 2 * used - 2;
++            for (int i = 0; i < used; i++) { pw[limit][i] = c[sym[i]]; pleaf[limit][i] = 1; len[sym[i]] = 0; }
++            pn[limit] = used;
++            for (int j = limit - 1; j >= 1; j--) {
++                int a = 0, k = 0, m = 0, np = pn[j + 1] / 2;
++                while (a < used || k < np) {
++                    uint64_t pk = k < np ? pw[j + 1][2 * k] + pw[j + 1][2 * k + 1] : 0;
++                    if (a < used && (k >= np || c[sym[a]] <= pk)) { pw[j][m] = c[sym[a++]]; pleaf[j][m++] = 1; }
++                    else { pw[j][m] = pk; pleaf[j][m++] = 0; k++; }
++                }
++                pn[j] = m;
++            }
++            for (int j = 1; j <= limit; j++) {
++                int leaves = 0, packs = 0;
++                for (int i = 0; i < need; i++) { if (pleaf[j][i]) leaves++; else packs++; }
++                for (int t = 0; t < leaves; t++) len[sym[t]]++;
++                need = 2 * packs;
++            }
++            return;
++        }
+         /* too deep: cap the lengths, lengthen the cheapest codes until it fits, shorten the commonest while it fits */
+         uint32_t full = 1u << limit, kraft = 0;
+         for (int i = 0; i < used; i++) {
+@@ -652,6 +676,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+ 
+     fixed = second > 1;
+     trim = second > 1;
++    exact = second == 2;
+     if (second > 2) mix = 18;
+     if (second == 2) dmix = 16;
+     Token *all = e.tok;
