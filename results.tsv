@@ -254,3 +254,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02	6.039536	5.581	6.226	6.311	1.96	3.28	5.63	keep	write_block cleanup: trim up to 3 bytes (was 2) off a match's end or start into literals, one shared loop, normal and max
 2026-12-02	6.038836	5.580	6.226	6.311	1.98	3.24	5.53	discard	write_block cleanup: at most 4 rounds (was 9), same output expected, saves time, all levels
 2026-12-02	6.037041	5.581	6.250	6.280	1.95	3.24	5.75	fail	optimal parse prices: an unused literal is priced 10 bits, an unused length code 8 bits (was 9 for both), all levels
+2026-12-02					1.98	3.35		fail	lazy start parse: defer to the match at i only if it is at least 2 bytes longer than the match at i - 1 (was 1), all levels

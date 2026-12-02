@@ -1,0 +1,13 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..7eb500a 100644
+--- a/codec.py
++++ b/codec.py
+@@ -652,7 +652,7 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+         if (!have || prev_len < lazy) len = find(&e, i, have && prev_len >= good ? chain / 4 : chain, nice, &dist);
+         else insert(&e, i);
+         if (len == MINLEN && dist > (passes > 1 ? 6144 : 8192)) len = 0;   /* a short, far match costs more bits than it saves */
+-        if (have && prev_len >= MINLEN && len <= prev_len) {   /* the match at i - 1 is at least as long: send it */
++        if (have && prev_len >= MINLEN && len <= prev_len + 1) {   /* the match at i - 1 is at least as long: send it */
+             emit(&e, prev_len, prev_dist);
+             for (size_t j = i + 1; j < i - 1 + prev_len; j++) insert(&e, j);
+             i += prev_len - 1;
