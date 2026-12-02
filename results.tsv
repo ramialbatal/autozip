@@ -249,3 +249,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02	6.029346	5.581	6.226	6.280	1.99	3.26	5.74	fail	max only: try splitting each block at its eighth points (was quarter points); fast and normal keep quarter points
 2026-12-02					2.06			fail	normal: distance prices weigh entropy 24/32 (was 16/32) in the optimal parse
 2026-12-02					2.01			fail	re-priced last optimal-parse pass weighs entropy 4/32 (was 6/32; 10/32 was tried), all levels using it
+2026-12-02					1.98	3.44		fail	normal and max: lazy start parse drops length-3 matches farther than 4096 (was 6144); fast keeps 8192
