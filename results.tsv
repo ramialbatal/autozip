@@ -263,3 +263,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02					1.94	3.32		fail	optimal parse later passes: a match replaces a path only if strictly cheaper (< not <=), as pass 0 does, all levels
 2026-12-02					2.02			fail	header run-length: modes 8..15 cap repeat code 16 at 3 repeats, all levels
 2026-12-02	6.039536	5.581	6.226	6.311	1.94	3.19	5.48	discard	optimal parse: when a middle pass returns the same tokens as the one before, skip to the last pass (converged; same output, less time), all levels
+2026-12-02	6.041414	5.581	6.226	6.317	1.96	3.21	6.03	fail	max: after the re-priced pass, pick per segment (between shared token boundaries, 8KB+) whichever of the two parses is estimated cheaper, then keep the merge only if the whole estimate shrinks

@@ -1,0 +1,32 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..6e47f49 100644
+--- a/codec.py
++++ b/codec.py
+@@ -672,6 +672,27 @@ size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int good, i
+         uint64_t before = keep ? total_cost(&e, all, kept) : 0;
+         mix = 6; again = 1;
+         if (keep) e.nt = optimal(&e, all, kept, chain * 4, nice, 1);
++        Token *mixed = keep ? malloc(sizeof(Token) * (kept + e.nt + 1)) : 0;
++        if (mixed) {   /* per segment between shared token boundaries, take the cheaper parse */
++            int ia = 0, ib = 0, sa = 0, sb = 0, nm = 0;
++            size_t pa = 0, pb = 0, from = 0;
++            while (ia < kept || ib < e.nt) {
++                while (ia < kept && pa < from + 8192) pa += keep[ia].dist ? keep[ia].len : 1, ia++;
++                while (pa != pb) {
++                    if (pb < pa) pb += all[ib].dist ? all[ib].len : 1, ib++;
++                    else pa += keep[ia].dist ? keep[ia].len : 1, ia++;
++                }
++                uint32_t la[288] = {0}, da[30] = {0}, lb[288] = {0}, db[30] = {0};
++                count_tokens(&e, keep + sa, ia - sa, la, da);
++                count_tokens(&e, all + sb, ib - sb, lb, db);
++                if (cost(la, da) <= cost(lb, db)) { memcpy(mixed + nm, keep + sa, sizeof(Token) * (ia - sa)); nm += ia - sa; }
++                else { memcpy(mixed + nm, all + sb, sizeof(Token) * (ib - sb)); nm += ib - sb; }
++                sa = ia; sb = ib; from = pa;
++            }
++            uint64_t cm = total_cost(&e, mixed, nm), cb = total_cost(&e, all, e.nt);
++            if (cm < cb && cm < before) { memcpy(all, mixed, sizeof(Token) * nm); e.nt = nm; }
++        }
++        free(mixed);
+         if (keep && total_cost(&e, all, e.nt) >= before) { memcpy(all, keep, sizeof(Token) * kept); e.nt = kept; }
+         free(keep);
+     }
