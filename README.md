@@ -4,8 +4,9 @@
 
 # An auto-research project
 
-**AI agents run compression experiments on their own, one after another, to build a better zip.<br>
-Every file they make still opens in any unzip tool.**
+**TL;DR: an AI agent ran 277 experiments on its own to build a better zip compressor.<br>
+Its best version matches Google's zopfli, a go-to tool for the smallest zip files, in about half of zopfli's time.<br>
+And every file it makes still opens in any unzip tool.**
 
 <a href="#how-we-measure"><img src="https://img.shields.io/badge/levels-fast_·_normal_·_max-8250df" alt="Three levels: fast, normal and max"></a>
 <a href="#how-we-measure"><img src="https://img.shields.io/badge/goal-beat_zopfli_in_half_its_time-0969da" alt="Goal: beat zopfli in half its time"></a>
