@@ -248,3 +248,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02	6.039536	5.581	6.226	6.311	1.97	3.24	5.43	keep	header code lengths: a 15th variant is variant 14 (unused codes between used ones count 1) flattened by adding total/64 to each used count, all levels
 2026-12-02	6.029346	5.581	6.226	6.280	1.99	3.26	5.74	fail	max only: try splitting each block at its eighth points (was quarter points); fast and normal keep quarter points
 2026-12-02					2.06			fail	normal: distance prices weigh entropy 24/32 (was 16/32) in the optimal parse
+2026-12-02					2.01			fail	re-priced last optimal-parse pass weighs entropy 4/32 (was 6/32; 10/32 was tried), all levels using it
