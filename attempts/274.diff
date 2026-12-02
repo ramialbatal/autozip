@@ -1,0 +1,24 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..6093e67 100644
+--- a/codec.py
++++ b/codec.py
+@@ -255,8 +255,9 @@ static void write_block(Enc *e, int final) {
+     uint64_t hbits = header(ll, dl, &hlit, &hdist, &hclen, &nr, rs, rx, cl);
+     /* also try codes from counts rounded to a power of two or flattened (smaller header): both codes, then each alone */
+     uint64_t body = bits(lf, df, ll, dl);
+-    uint32_t tot = 0;
++    uint32_t tot = 0, dtot = 0;
+     for (int s = 0; s < 286; s++) tot += lf[s];
++    for (int d = 0; d < 30; d++) dtot += df[d];
+     for (int part = 0; part < 3; part++) for (int v = 0; v < 15; v++) {   /* log2 rounded 5 ways, or flattened */
+         uint32_t sl[288] = {0}, sd[30] = {0};
+         uint8_t ll2[288] = {0}, dl2[30], rs2[318], rx2[318], cl2[19];
+@@ -265,7 +266,7 @@ static void write_block(Enc *e, int final) {
+         uint32_t flat = v == 5 ? 256 : v == 6 || v == 14 ? 64 : v == 7 ? 16 : 1u << 31; /* v 8 to 12: capped */
+         int cap = v >= 13 ? 15 : v > 7 ? v > 11 ? 12 : v > 10 ? 10 : 29 - 2 * v : 15;
+         for (int s = 0; s < 286; s++) sl[s] = !lf[s] ? (v >= 13 && s > 0 && s < 255 && lf[s - 1] && lf[s + 1]) : v == 13 ? lf[s] : v > 4 ? lf[s] + tot / flat : 1u << (int)(log2(lf[s]) + bias);
+-        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? (v >= 13 && d > 0 && d < 29 && df[d - 1] && df[d + 1]) : v > 4 ? df[d] + tot / flat : 1u << (int)(log2(df[d]) + bias);
++        for (int d = 0; d < 30; d++) sd[d] = !df[d] ? (v >= 13 && d > 0 && d < 29 && df[d - 1] && df[d + 1]) : v > 4 ? df[d] + dtot / flat : 1u << (int)(log2(df[d]) + bias);
+         if (part == 1) memcpy(ll2, ll, 286); else lengths(sl, 286, cap, ll2);
+         if (part == 2) memcpy(dl2, dl, 30); else lengths(sd, 30, cap, dl2);
+         if (!memcmp(ll2, ll, 286) && !memcmp(dl2, dl, 30)) continue;
