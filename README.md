@@ -17,7 +17,7 @@ And every file it makes still opens in any unzip tool.**
 <tr>
 <td align="center" width="33%"><h3>Smaller and faster</h3>than Google's zopfli: the goal for <code>max</code></td>
 <td align="center" width="33%"><h3>3 speed levels</h3>each with a fixed time budget</td>
-<td align="center" width="33%"><h3>Every version by AI</h3>after v0, zip's own algorithm in C</td>
+<td align="center" width="33%"><h3>Every change by AI</h3>starting from zip's own algorithm</td>
 </tr>
 </table>
 
