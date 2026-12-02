@@ -1,0 +1,12 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..874b1ee 100644
+--- a/codec.py
++++ b/codec.py
+@@ -511,6 +511,7 @@ static int find(Enc *e, size_t i, int chain, int nice, int *dist) {
+         if (len > best) {
+             best = len;
+             *dist = (int)(i - c);
++            if (len >= 32 && chain > 4) chain = chain / 4;
+             if (len >= nice || len == most) break;
+         }
+     }
