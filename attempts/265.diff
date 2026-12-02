@@ -1,0 +1,29 @@
+diff --git a/codec.py b/codec.py
+index 9661aa4..c498f5f 100644
+--- a/codec.py
++++ b/codec.py
+@@ -618,16 +618,20 @@ static int optimal(Enc *e, Token *all, int total, int chain, int nice, int passe
+                 i += top - 1;
+             }
+         }
+-        int k = 0;
++        int k = 0, before = total;
+         for (size_t i = n; i > 0; i -= pl[i]) res[k++] = (Token){pl[i], pd[i]};
+         total = k;
+         free(edge); free(pr);
+         size_t at = 0;
++        int same = pass > 0 && pass < passes - 2 && k == before;   /* converged: more middle passes change nothing */
+         for (int j = 0; j < k; j++) {
+-            all[j] = res[k - 1 - j];
+-            if (!all[j].dist) all[j].len = e->in[at];
+-            at += all[j].dist ? all[j].len : 1;
++            Token t = res[k - 1 - j];
++            if (!t.dist) t.len = e->in[at];
++            at += t.dist ? t.len : 1;
++            same = same && j < before && t.len == all[j].len && t.dist == all[j].dist;
++            all[j] = t;
+         }
++        if (same) pass = passes - 2;
+     }
+     BAIL
+ }
