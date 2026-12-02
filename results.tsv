@@ -270,3 +270,4 @@ date	score	fast	normal	max	fast_x	normal_x	max_x	status	note
 2026-12-02					1.97	3.33		fail	find: once a match of 32+ bytes is found, cut the remaining chain budget to a quarter (all levels)
 2026-12-02					2.03			fail	optimal parse: stop early when a middle pass gains under 80 bits (ECT style) and jump to the last pass, all levels
 2026-12-02					1.97	3.35		fail	lazy start parse: also drop 4-byte matches farther than 16384 (new: only 3-byte matches were filtered), all levels
+2026-12-02					2.02			fail	max only: optimal parse prices every pass after the first per split block (was only the last pass)
