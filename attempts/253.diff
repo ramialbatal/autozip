@@ -1,0 +1,61 @@
+diff --git a/codec.py b/codec.py
+index e2c68d5..f1f2411 100644
+--- a/codec.py
++++ b/codec.py
+@@ -367,6 +367,25 @@ static void count_tokens(Enc *e, const Token *t, int n, uint32_t *lf, uint32_t *
+ 
+ #define CHUNK 256
+ static int mix = 16, dmix = 8, again;   /* entropy share of a price (literals, distances), 1/32 bit; second last pass */
++/* Merge neighbouring blocks while one block is estimated no dearer than two. */
++static int merge(int *cut, uint32_t (*lc)[288], uint32_t (*dc)[30], int nb) {
++    for (int k = 0; k + 1 < nb;) {
++        uint32_t mf[288], md[30];
++        for (int s = 0; s < 288; s++) mf[s] = lc[k][s] + lc[k + 1][s] - (s == 256);
++        for (int d = 0; d < 30; d++) md[d] = dc[k][d] + dc[k + 1][d];
++        if (cost(mf, md) <= cost(lc[k], dc[k]) + cost(lc[k + 1], dc[k + 1])) {
++            memcpy(lc[k], mf, sizeof mf);
++            memcpy(dc[k], md, sizeof md);
++            memmove(lc + k + 1, lc + k + 2, sizeof(uint32_t[288]) * (nb - k - 2));
++            memmove(dc + k + 1, dc + k + 2, sizeof(uint32_t[30]) * (nb - k - 2));
++            memmove(cut + k + 1, cut + k + 2, sizeof(int) * (nb - k - 1));
++            nb--;
++            if (k) k--;
++        } else k++;
++    }
++    return nb;
++}
++
+ /* Grow a block by a chunk while that is cheaper than a block of its own, merge neighbours while one block is
+    cheaper than two, then slide the boundaries. Gives the block count, each block's start token (and the end) and counts. */
+ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], uint32_t (*dc)[30]) {
+@@ -398,20 +417,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+         a = b;
+     } while (a < total);
+     cut[nb] = total;
+-    for (int k = 0; k + 1 < nb;) {
+-        uint32_t mf[288], md[30];
+-        for (int s = 0; s < 288; s++) mf[s] = lc[k][s] + lc[k + 1][s] - (s == 256);
+-        for (int d = 0; d < 30; d++) md[d] = dc[k][d] + dc[k + 1][d];
+-        if (cost(mf, md) <= cost(lc[k], dc[k]) + cost(lc[k + 1], dc[k + 1])) {
+-            memcpy(lc[k], mf, sizeof mf);
+-            memcpy(dc[k], md, sizeof md);
+-            memmove(lc + k + 1, lc + k + 2, sizeof(uint32_t[288]) * (nb - k - 2));
+-            memmove(dc + k + 1, dc + k + 2, sizeof(uint32_t[30]) * (nb - k - 2));
+-            memmove(cut + k + 1, cut + k + 2, sizeof(int) * (nb - k - 1));
+-            nb--;
+-            if (k) k--;
+-        } else k++;
+-    }
++    nb = merge(cut, lc, dc, nb);
+     for (int k = 0; k < nb && nb < total / CHUNK + 1; k++) {   /* try splitting a block at its quarter points */
+         int a = cut[k], n = cut[k + 1] - a, best_at = 0;
+         uint64_t best_cost = cost(lc[k], dc[k]);
+@@ -456,7 +462,7 @@ static int split(Enc *e, Token *all, int total, int *cut, uint32_t (*lc)[288], u
+                     moved = 1;
+                 } else if (dir < 0) { dir = 1; moved = 1; } else break;
+             }
+-    return nb;
++    return merge(cut, lc, dc, nb);
+ }
+ 
+ /* Write all tokens, each block in its own best form. */
